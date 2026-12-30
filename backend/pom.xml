@@ -74,6 +74,13 @@
 		</dependency>
 	</dependencies>
 
+	<!-- Apache POI for Excel (.xlsx) Export -->
+	<dependency>
+		<groupId>org.apache.poi</groupId>
+		<artifactId>poi-ooxml</artifactId>
+		<version>5.4.0</version>
+	</dependency>
+
 	<build>
 		<plugins>
 			<plugin>

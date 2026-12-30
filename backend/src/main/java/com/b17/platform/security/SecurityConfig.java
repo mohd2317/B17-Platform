@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/api/students/applications/track/**",
                                 "/api/colleges/register",
                                 "/api/colleges/login",
+                                "/api/export/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"
