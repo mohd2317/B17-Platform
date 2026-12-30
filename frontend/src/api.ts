@@ -1,4 +1,6 @@
-export const API_BASE = 'http://localhost:8080/api';
+export const API_BASE =
+  (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8080/api';
+
 
 const TOKEN_KEY = 'b17_token';
 
