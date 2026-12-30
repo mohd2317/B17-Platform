@@ -1,5 +1,6 @@
 package com.b17.platform.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.b17.platform.entity.College;
 import com.b17.platform.entity.CollegeBatch;
 import com.b17.platform.repository.CollegeBatchRepository;
@@ -13,18 +14,22 @@ public class CollegeService {
 
     private final CollegeRepository collegeRepo;
     private final CollegeBatchRepository batchRepo;
+    private final PasswordEncoder passwordEncoder;
 
-    public CollegeService(CollegeRepository collegeRepo, CollegeBatchRepository batchRepo) {
+    public CollegeService(CollegeRepository collegeRepo, CollegeBatchRepository batchRepo,PasswordEncoder passwordEncoder) {
         this.collegeRepo = collegeRepo;
         this.batchRepo = batchRepo;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public College register(College college) {
+        college.setPassword(passwordEncoder.encode(college.getPassword()));
         return collegeRepo.save(college);
     }
 
     public Optional<College> login(String email, String password) {
-        return collegeRepo.findByEmailAndPassword(email, password);
+        return collegeRepo.findByEmail(email)
+                .filter(college -> passwordEncoder.matches(password, college.getPassword()));
     }
 
     public Optional<College> getById(Long collegeId) {

@@ -1,9 +1,17 @@
 export const API_BASE = 'http://localhost:8080/api';
 
+const TOKEN_KEY = 'b17_token';
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
 export interface ServiceItem {
   id: number;
   slug: string;
-  title: string;
+  name: string;
   category?: string;
   description?: string;
   requiredDocuments?: string;
@@ -50,13 +58,25 @@ export interface College {
   batches?: CollegeBatch[];
 }
 
+interface StudentAuthResponse {
+  token: string;
+  student: Student;
+}
+
+interface CollegeAuthResponse {
+  token: string;
+  college: College;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = tokenStore.get();
   const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers ?? {}),
     },
-    ...options,
   });
 
   if (!res.ok) {
@@ -86,24 +106,30 @@ export const api = {
   getServiceBySlug: (slug: string) =>
     request<ServiceItem>(`/services/${encodeURIComponent(slug)}`),
 
-  registerStudent: (payload: {
+  registerStudent: async (payload: {
     fullName: string;
     fatherName: string;
     mobile: string;
     course: string;
     email: string;
     password: string;
-  }) =>
-    request<Student>('/students/register', {
+  }): Promise<Student> => {
+    const data = await request<StudentAuthResponse>('/students/register', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
+    });
+    tokenStore.set(data.token);
+    return data.student;
+  },
 
-  loginStudent: (email: string, password: string) =>
-    request<Student>('/students/login', {
+  loginStudent: async (email: string, password: string): Promise<Student> => {
+    const data = await request<StudentAuthResponse>('/students/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
-    }),
+    });
+    tokenStore.set(data.token);
+    return data.student;
+  },
 
   getStudentApps: (studentId: number) =>
     request<StudentApplication[]>(`/students/${studentId}/applications`),
@@ -124,24 +150,30 @@ export const api = {
       `/students/applications/track/${encodeURIComponent(trackingCode.trim())}`
     ),
 
-  registerCollege: (payload: {
+  registerCollege: async (payload: {
     institutionName: string;
     institutionType: string;
     udiseCode: string;
     mobile: string;
     email: string;
     password: string;
-  }) =>
-    request<College>('/colleges/register', {
+  }): Promise<College> => {
+    const data = await request<CollegeAuthResponse>('/colleges/register', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
+    });
+    tokenStore.set(data.token);
+    return data.college;
+  },
 
-  loginCollege: (email: string, password: string) =>
-    request<College>('/colleges/login', {
+  loginCollege: async (email: string, password: string): Promise<College> => {
+    const data = await request<CollegeAuthResponse>('/colleges/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
-    }),
+    });
+    tokenStore.set(data.token);
+    return data.college;
+  },
 
   getCollege: (collegeId: number) => request<College>(`/colleges/${collegeId}`),
 

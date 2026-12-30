@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import {
   api,
+  tokenStore,
   type College,
   type ServiceItem,
   type Student,
@@ -21,7 +22,7 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 1,
     slug: 'admission',
-    title: 'Admission Form',
+    name: 'Admission Form',
     category: 'Academic',
     requiredDocuments:
       'Aadhaar Card, 10th & 12th Marksheet, Passport Size Photo, Signature, Transfer / Migration Certificate, Mobile & Email',
@@ -29,7 +30,7 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 2,
     slug: 'exam',
-    title: 'Exam Form',
+    name: 'Exam Form',
     category: 'Academic',
     requiredDocuments:
       'Registration / Roll Number, Previous Semester Marksheet, Aadhaar Card, Passport Size Photo, Signature',
@@ -37,7 +38,7 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 3,
     slug: 'scholarship',
-    title: 'Scholarship Form',
+    name: 'Scholarship Form',
     category: 'Financial Aid',
     requiredDocuments:
       'Income Certificate, Caste Certificate, Domicile Certificate, Bank Passbook, Fee Receipt, Last Year Marksheet, Aadhaar Card',
@@ -45,14 +46,14 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 4,
     slug: 'bank-account',
-    title: 'Bank Account Support',
+    name: 'Bank Account Support',
     category: 'Supporting Docs',
     requiredDocuments: 'Aadhaar Card, PAN Card (if available), Passport Size Photo, Mobile Number',
   },
   {
     id: 5,
     slug: 'income-cert',
-    title: 'Income Certificate',
+    name: 'Income Certificate',
     category: 'Supporting Docs',
     requiredDocuments:
       'Aadhaar Card, Ration Card / Family ID, Passport Size Photo, Self-Declaration Form',
@@ -60,7 +61,7 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 6,
     slug: 'caste-cert',
-    title: 'Caste Certificate',
+    name: 'Caste Certificate',
     category: 'Supporting Docs',
     requiredDocuments:
       'Aadhaar Card, Father/Family Caste Proof, Ration Card / Family ID, Passport Size Photo',
@@ -68,7 +69,7 @@ const FALLBACK_SERVICES: ServiceItem[] = [
   {
     id: 7,
     slug: 'domicile-cert',
-    title: 'Domicile Certificate',
+    name: 'Domicile Certificate',
     category: 'Supporting Docs',
     requiredDocuments:
       'Aadhaar Card, Electricity Bill / Ration Card, School TC or Marksheet, Passport Size Photo',
@@ -245,7 +246,7 @@ export default function App() {
       const created = await api.submitStudentApp({
         studentId: student.id,
         serviceSlug: appSlug,
-        formName: appFormName.trim() || currentServiceForForm.title,
+        formName: appFormName.trim() || currentServiceForForm.name,
         notes: combinedNotes,
       });
       await loadStudentApps(student.id);
@@ -296,6 +297,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    tokenStore.clear();
     setStudent(null);
     setCollege(null);
     setApps([]);
@@ -383,7 +385,7 @@ export default function App() {
                       }}
                       className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] transition hover:bg-[#DCC8A3]/35"
                     >
-                      <span>{svc.title}</span>
+                      <span>{svc.name}</span>
                       <span className="text-[11px] font-medium text-[#4C6A73]">Docs →</span>
                     </button>
                   ))}
@@ -583,7 +585,7 @@ export default function App() {
                       {svc.category || 'Form Support'}
                     </span>
                     <h3 className="mt-2.5 text-base font-bold text-[#1F3D2E] group-hover:text-[#6B7F4E]">
-                      {svc.title}
+                      {svc.name}
                     </h3>
                     <p className="mt-1 text-xs font-medium text-[#4C6A73]">
                       View Required Documents →
@@ -861,14 +863,14 @@ export default function App() {
                       const slug = e.target.value;
                       setAppSlug(slug);
                       const found = services.find((s) => s.slug === slug);
-                      if (found) setAppFormName(found.title);
+                      if (found) setAppFormName(found.name);
                       setCheckedDocs({});
                     }}
                     className="w-full rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3 py-2 text-sm outline-none focus:border-[#1F3D2E]"
                   >
                     {services.map((svc) => (
                       <option key={svc.slug} value={svc.slug}>
-                        {svc.title}
+                        {svc.name}
                       </option>
                     ))}
                   </select>
@@ -1163,7 +1165,7 @@ export default function App() {
                   Required Documents
                 </p>
                 <h3 className="mt-1 text-xl font-bold text-[#1F3D2E]">
-                  {selectedService.title}
+                  {selectedService.name}
                 </h3>
               </div>
               <button
@@ -1194,7 +1196,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setAppSlug(selectedService.slug);
-                  setAppFormName(selectedService.title);
+                  setAppFormName(selectedService.name);
                   setSelectedService(null);
                   if (student) {
                     setView('student');
@@ -1228,9 +1230,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-xl font-bold text-[#1F3D2E]">
-              {helpingTopic === 'notes'
-                ? 'Helping Hand · Free Notes'
-                : "Helping Hand · Previous Years' Papers"}
+              {helpingTopic === 'notes' ? 'Helping Hand · Free Notes' : "Helping Hand · Previous Years' Papers"}
             </h3>
             <p className="mt-2 text-sm text-[#5A4A3A]">
               {helpingTopic === 'notes'

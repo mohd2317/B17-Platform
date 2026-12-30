@@ -1,5 +1,6 @@
 package com.b17.platform.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.b17.platform.entity.Student;
 import com.b17.platform.entity.StudentApplication;
 import com.b17.platform.repository.StudentApplicationRepository;
@@ -13,18 +14,22 @@ public class StudentService {
 
     private final StudentRepository studentRepo;
     private final StudentApplicationRepository appRepo;
+    private final PasswordEncoder passwordEncoder;
 
-    public StudentService(StudentRepository studentRepo, StudentApplicationRepository appRepo) {
+    public StudentService(StudentRepository studentRepo, StudentApplicationRepository appRepo,PasswordEncoder passwordEncoder) {
         this.studentRepo = studentRepo;
         this.appRepo = appRepo;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public Student register(Student student) {
+        student.setPassword(passwordEncoder.encode(student.getPassword()));
         return studentRepo.save(student);
     }
 
     public Optional<Student> login(String email, String password) {
-        return studentRepo.findByEmailAndPassword(email, password);
+        return studentRepo.findByEmail(email)
+                .filter(student -> passwordEncoder.matches(password, student.getPassword()));
     }
 
     public StudentApplication submitApplication(StudentApplication app) {

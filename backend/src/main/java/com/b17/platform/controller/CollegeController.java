@@ -5,6 +5,7 @@ import com.b17.platform.entity.CollegeBatch;
 import com.b17.platform.service.CollegeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.b17.platform.security.JwtService;
 import java.util.List;
 import java.util.Map;
 
@@ -14,20 +15,27 @@ import java.util.Map;
 public class CollegeController {
 
     private final CollegeService collegeService;
+    private final JwtService jwtService;
 
-    public CollegeController(CollegeService collegeService) {
+    public CollegeController(CollegeService collegeService,JwtService jwtService) {
         this.collegeService = collegeService;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
-    public College register(@RequestBody College college) {
-        return collegeService.register(college);
+    public Map<String, Object> register(@RequestBody College college) {
+        College saved = collegeService.register(college);
+        String token = jwtService.generateToken(saved.getEmail(), "COLLEGE", saved.getId());
+        return Map.of("token", token, "college", saved);
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> req) {
         return collegeService.login(req.get("email"), req.get("password"))
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .<ResponseEntity<?>>map(college -> ResponseEntity.ok(Map.of(
+                        "token", jwtService.generateToken(college.getEmail(), "COLLEGE", college.getId()),
+                        "college", college
+                )))
                 .orElse(ResponseEntity.status(401).body(Map.of("error", "Invalid email or password")));
     }
 
