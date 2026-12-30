@@ -7,6 +7,7 @@ import {
   type Student,
   type StudentApplication,
 } from './api';
+import TurnstileWidget from './TurnstileWidget';
 
 type View = 'home' | 'auth' | 'student' | 'college';
 type Role = 'student' | 'college';
@@ -107,6 +108,8 @@ export default function App() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [fullName, setFullName] = useState('');
   const [fatherName, setFatherName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -182,20 +185,29 @@ export default function App() {
     e.preventDefault();
     setError('');
     setNotice('');
+
+    if (!turnstileToken) {
+      setError('Please complete the "Verify you are human" check.');
+      return;
+    }
+
     setLoading(true);
     try {
       if (role === 'student') {
         const s =
           authMode === 'login'
-            ? await api.loginStudent(email.trim(), password)
-            : await api.registerStudent({
-                fullName: fullName.trim(),
-                fatherName: fatherName.trim(),
-                mobile: mobile.trim(),
-                course: course.trim(),
-                email: email.trim(),
-                password,
-              });
+            ? await api.loginStudent(email.trim(), password, turnstileToken)
+            : await api.registerStudent(
+                {
+                  fullName: fullName.trim(),
+                  fatherName: fatherName.trim(),
+                  mobile: mobile.trim(),
+                  course: course.trim(),
+                  email: email.trim(),
+                  password,
+                },
+                turnstileToken
+              );
         setStudent(s);
         setCollege(null);
         await loadStudentApps(s.id);
@@ -204,15 +216,18 @@ export default function App() {
       } else {
         const c =
           authMode === 'login'
-            ? await api.loginCollege(email.trim(), password)
-            : await api.registerCollege({
-                institutionName: institutionName.trim(),
-                institutionType: instType,
-                udiseCode: udiseCode.trim(),
-                mobile: mobile.trim(),
-                email: email.trim(),
-                password,
-              });
+            ? await api.loginCollege(email.trim(), password, turnstileToken)
+            : await api.registerCollege(
+                {
+                  institutionName: institutionName.trim(),
+                  institutionType: instType,
+                  udiseCode: udiseCode.trim(),
+                  mobile: mobile.trim(),
+                  email: email.trim(),
+                  password,
+                },
+                turnstileToken
+              );
         const fullCollege = await api.getCollege(c.id).catch(() => c);
         setCollege(fullCollege);
         setStudent(null);
@@ -223,6 +238,8 @@ export default function App() {
       setError(err instanceof Error ? err.message : 'Authentication failed. Check backend.');
     } finally {
       setLoading(false);
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     }
   };
 
@@ -303,6 +320,8 @@ export default function App() {
     setApps([]);
     setNotice('');
     setError('');
+    setTurnstileToken('');
+    setTurnstileResetKey((k) => k + 1);
     setView('home');
   };
 
@@ -311,6 +330,8 @@ export default function App() {
     setAuthMode(mode);
     setError('');
     setNotice('');
+    setTurnstileToken('');
+    setTurnstileResetKey((k) => k + 1);
     setServicesOpen(false);
     setHelpingOpen(false);
     setView('auth');
@@ -796,6 +817,8 @@ export default function App() {
                 placeholder="Password"
                 className="w-full rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E]"
               />
+
+              <TurnstileWidget onVerify={setTurnstileToken} resetKey={turnstileResetKey} />
 
               <button
                 type="submit"

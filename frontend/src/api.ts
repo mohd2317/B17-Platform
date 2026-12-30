@@ -106,25 +106,34 @@ export const api = {
   getServiceBySlug: (slug: string) =>
     request<ServiceItem>(`/services/${encodeURIComponent(slug)}`),
 
-  registerStudent: async (payload: {
-    fullName: string;
-    fatherName: string;
-    mobile: string;
-    course: string;
-    email: string;
-    password: string;
-  }): Promise<Student> => {
+  registerStudent: async (
+    payload: {
+      fullName: string;
+      fatherName: string;
+      mobile: string;
+      course: string;
+      email: string;
+      password: string;
+    },
+    turnstileToken: string
+  ): Promise<Student> => {
     const data = await request<StudentAuthResponse>('/students/register', {
       method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken },
       body: JSON.stringify(payload),
     });
     tokenStore.set(data.token);
     return data.student;
   },
 
-  loginStudent: async (email: string, password: string): Promise<Student> => {
+  loginStudent: async (
+    email: string,
+    password: string,
+    turnstileToken: string
+  ): Promise<Student> => {
     const data = await request<StudentAuthResponse>('/students/login', {
       method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken },
       body: JSON.stringify({ email, password }),
     });
     tokenStore.set(data.token);
@@ -150,25 +159,34 @@ export const api = {
       `/students/applications/track/${encodeURIComponent(trackingCode.trim())}`
     ),
 
-  registerCollege: async (payload: {
-    institutionName: string;
-    institutionType: string;
-    udiseCode: string;
-    mobile: string;
-    email: string;
-    password: string;
-  }): Promise<College> => {
+  registerCollege: async (
+    payload: {
+      institutionName: string;
+      institutionType: string;
+      udiseCode: string;
+      mobile: string;
+      email: string;
+      password: string;
+    },
+    turnstileToken: string
+  ): Promise<College> => {
     const data = await request<CollegeAuthResponse>('/colleges/register', {
       method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken },
       body: JSON.stringify(payload),
     });
     tokenStore.set(data.token);
     return data.college;
   },
 
-  loginCollege: async (email: string, password: string): Promise<College> => {
+  loginCollege: async (
+    email: string,
+    password: string,
+    turnstileToken: string
+  ): Promise<College> => {
     const data = await request<CollegeAuthResponse>('/colleges/login', {
       method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken },
       body: JSON.stringify({ email, password }),
     });
     tokenStore.set(data.token);

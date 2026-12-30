@@ -2,10 +2,12 @@ package com.b17.platform.controller;
 
 import com.b17.platform.entity.Student;
 import com.b17.platform.entity.StudentApplication;
+import com.b17.platform.security.JwtService;
 import com.b17.platform.service.StudentService;
+import com.b17.platform.service.TurnstileService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.b17.platform.security.JwtService;
+
 import java.util.List;
 import java.util.Map;
 
@@ -16,21 +18,41 @@ public class StudentController {
 
     private final StudentService studentService;
     private final JwtService jwtService;
+    private final TurnstileService turnstileService;
 
-    public StudentController(StudentService studentService,JwtService jwtService) {
+    public StudentController(
+            StudentService studentService,
+            JwtService jwtService,
+            TurnstileService turnstileService
+    ) {
         this.studentService = studentService;
         this.jwtService = jwtService;
+        this.turnstileService = turnstileService;
     }
 
     @PostMapping("/register")
-    public Map<String, Object> register(@RequestBody Student student) {
+    public ResponseEntity<?> register(
+            @RequestBody Student student,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken
+    ) {
+        if (!turnstileService.verifyToken(turnstileToken)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Human verification failed. Please try again."));
+        }
         Student saved = studentService.register(student);
         String token = jwtService.generateToken(saved.getEmail(), "STUDENT", saved.getId());
-        return Map.of("token", token, "student", saved);
+        return ResponseEntity.ok(Map.of("token", token, "student", saved));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> req) {
+    public ResponseEntity<?> login(
+            @RequestBody Map<String, String> req,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken
+    ) {
+        if (!turnstileService.verifyToken(turnstileToken)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Human verification failed. Please try again."));
+        }
         return studentService.login(req.get("email"), req.get("password"))
                 .<ResponseEntity<?>>map(student -> ResponseEntity.ok(Map.of(
                         "token", jwtService.generateToken(student.getEmail(), "STUDENT", student.getId()),
