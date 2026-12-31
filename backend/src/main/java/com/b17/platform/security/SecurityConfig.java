@@ -53,6 +53,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/api/admin/**",
                                 "/api/auth/**",
+                                "/api/health",
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .requestMatchers("/api/students/**").hasRole("STUDENT")

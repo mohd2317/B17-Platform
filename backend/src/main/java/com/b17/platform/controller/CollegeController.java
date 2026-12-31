@@ -1,5 +1,6 @@
 package com.b17.platform.controller;
 
+import com.b17.platform.dto.CollegeResponse;
 import com.b17.platform.entity.College;
 import com.b17.platform.entity.CollegeBatch;
 import com.b17.platform.security.JwtService;
@@ -13,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/colleges")
-@CrossOrigin(origins = "*")
 public class CollegeController {
 
     private final CollegeService collegeService;
@@ -41,7 +41,7 @@ public class CollegeController {
         }
         College saved = collegeService.register(college);
         String token = jwtService.generateToken(saved.getEmail(), "COLLEGE", saved.getId());
-        return ResponseEntity.ok(Map.of("token", token, "college", saved));
+        return ResponseEntity.ok(Map.of("token", token, "college", CollegeResponse.from(saved)));
     }
 
     @PostMapping("/login")
@@ -56,14 +56,15 @@ public class CollegeController {
         return collegeService.login(req.get("email"), req.get("password"))
                 .<ResponseEntity<?>>map(college -> ResponseEntity.ok(Map.of(
                         "token", jwtService.generateToken(college.getEmail(), "COLLEGE", college.getId()),
-                        "college", college
+                        "college", CollegeResponse.from(college)
                 )))
                 .orElse(ResponseEntity.status(401).body(Map.of("error", "Invalid email or password")));
     }
 
     @GetMapping("/{collegeId}")
-    public ResponseEntity<College> getCollege(@PathVariable Long collegeId) {
+    public ResponseEntity<CollegeResponse> getCollege(@PathVariable Long collegeId) {
         return collegeService.getById(collegeId)
+                .map(CollegeResponse::from)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

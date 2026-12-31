@@ -1,5 +1,6 @@
 package com.b17.platform.controller;
 
+import com.b17.platform.dto.StudentResponse;
 import com.b17.platform.entity.Student;
 import com.b17.platform.entity.StudentApplication;
 import com.b17.platform.security.JwtService;
@@ -13,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/students")
-@CrossOrigin(origins = "*")
 public class StudentController {
 
     private final StudentService studentService;
@@ -41,7 +41,7 @@ public class StudentController {
         }
         Student saved = studentService.register(student);
         String token = jwtService.generateToken(saved.getEmail(), "STUDENT", saved.getId());
-        return ResponseEntity.ok(Map.of("token", token, "student", saved));
+        return ResponseEntity.ok(Map.of("token", token, "student", StudentResponse.from(saved)));
     }
 
     @PostMapping("/login")
@@ -56,7 +56,7 @@ public class StudentController {
         return studentService.login(req.get("email"), req.get("password"))
                 .<ResponseEntity<?>>map(student -> ResponseEntity.ok(Map.of(
                         "token", jwtService.generateToken(student.getEmail(), "STUDENT", student.getId()),
-                        "student", student
+                        "student", StudentResponse.from(student)
                 )))
                 .orElse(ResponseEntity.status(401).body(Map.of("error", "Invalid email or password")));
     }
