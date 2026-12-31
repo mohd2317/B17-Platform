@@ -234,4 +234,77 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+      resetPassword: (payload: {
+    role: 'student' | 'college';
+    email: string;
+    otp: string;
+    newPassword: string;
+  }) =>
+    request<{ reset: boolean; message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  adminOverview: (adminKey: string) =>
+    request<{
+      totalStudents: number;
+      totalApplications: number;
+      totalBatches: number;
+      totalBatchStudents: number;
+      applications: Array<{
+        id: number;
+        trackingCode: string;
+        formName: string;
+        serviceSlug: string;
+        status: string;
+        registrationNumber: string;
+        notes: string;
+        studentName: string;
+        studentEmail: string;
+        studentMobile: string;
+      }>;
+      batches: Array<{
+        id: number;
+        institutionName: string;
+        institutionType: string;
+        udiseAisheCode: string;
+        collegeEmail: string;
+        collegeMobile: string;
+        serviceType: string;
+        sessionYear: string;
+        courseName: string;
+        studentCount: number;
+        extraOption: string;
+        notes: string;
+      }>;
+    }>('/admin/overview', {
+      headers: { 'X-Admin-Key': adminKey },
+    }),
+
+  adminUpdateStatus: (
+    adminKey: string,
+    id: number,
+    payload: { status: string; registrationNumber: string }
+  ) =>
+    request<StudentApplication>(`/admin/applications/${id}/status`, {
+      method: 'PUT',
+      headers: { 'X-Admin-Key': adminKey },
+      body: JSON.stringify(payload),
+    }),
+
+  downloadExcelBackup: async (adminKey: string) => {
+    const res = await fetch(`${API_BASE}/export/excel`, {
+      headers: { 'X-Export-Key': adminKey },
+    });
+    if (!res.ok) throw new Error('Invalid Admin / Export Key or backup failed.');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `b17-backup-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
 };

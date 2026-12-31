@@ -1,11 +1,12 @@
 package com.b17.platform.service;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import com.b17.platform.entity.College;
 import com.b17.platform.entity.CollegeBatch;
 import com.b17.platform.repository.CollegeBatchRepository;
 import com.b17.platform.repository.CollegeRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -16,7 +17,10 @@ public class CollegeService {
     private final CollegeBatchRepository batchRepo;
     private final PasswordEncoder passwordEncoder;
 
-    public CollegeService(CollegeRepository collegeRepo, CollegeBatchRepository batchRepo,PasswordEncoder passwordEncoder) {
+    public CollegeService(
+            CollegeRepository collegeRepo,
+            CollegeBatchRepository batchRepo,
+            PasswordEncoder passwordEncoder) {
         this.collegeRepo = collegeRepo;
         this.batchRepo = batchRepo;
         this.passwordEncoder = passwordEncoder;
@@ -30,6 +34,15 @@ public class CollegeService {
     public Optional<College> login(String email, String password) {
         return collegeRepo.findByEmail(email)
                 .filter(college -> passwordEncoder.matches(password, college.getPassword()));
+    }
+
+    public boolean resetPassword(String email, String newPassword) {
+        Optional<College> opt = collegeRepo.findByEmail(email.trim().toLowerCase());
+        if (opt.isEmpty()) return false;
+        College college = opt.get();
+        college.setPassword(passwordEncoder.encode(newPassword));
+        collegeRepo.save(college);
+        return true;
     }
 
     public Optional<College> getById(Long collegeId) {

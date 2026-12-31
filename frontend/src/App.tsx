@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import AdminPanel from './AdminPanel';
 import {
   api,
   tokenStore,
@@ -9,7 +10,7 @@ import {
 } from './api';
 import TurnstileWidget from './TurnstileWidget';
 
-type View = 'home' | 'auth' | 'student' | 'college';
+type View = 'home' | 'auth' | 'student' | 'college' | 'admin';
 type Role = 'student' | 'college';
 
 const TRUSTED_PARTNERS = [
@@ -567,12 +568,13 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {backendOnline === false && (
-          <div className="mb-5 rounded-xl border border-[#DCC8A3] bg-[#DCC8A3]/30 px-4 py-2.5 text-sm text-[#5A4A3A]">
-            Backend (<code className="font-mono text-xs">http://localhost:8080</code>) connect nahi hua.
-            Services preview mode mein dikh rahi hain — login/submit ke liye Spring Boot app start karein.
-          </div>
-        )}
+  <div className="mb-5 rounded-xl border border-[#DCC8A3] bg-[#DCC8A3]/30 px-4 py-2.5 text-sm text-[#5A4A3A]">
+    Waking up B-17 server — free cloud server may take ~50 seconds on first load. Please refresh in a moment if login doesn&apos;t respond.
+  </div>
+)}
 
+
+        {view === 'admin' && <AdminPanel onClose={() => setView('home')} />}
         {view === 'home' && (
           <div className="space-y-12">
             <section className="relative overflow-hidden rounded-3xl border border-[#A2B5A0]/40 bg-white px-6 py-14 shadow-sm sm:px-12 sm:py-20">
@@ -713,6 +715,13 @@ export default function App() {
               <p className="mt-4 text-lg font-semibold text-[#DCC8A3]">
                 &ldquo;Your Trust, Our Dedication&rdquo;
               </p>
+                            <button
+                type="button"
+                onClick={() => setView('admin')}
+                className="mt-5 rounded-lg border border-[#DCC8A3]/50 px-3 py-1.5 text-xs font-semibold text-[#DCC8A3] hover:bg-[#DCC8A3]/15"
+              >
+                Team Admin Desk
+              </button>
             </section>
           </div>
         )}
