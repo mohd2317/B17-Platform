@@ -1,7 +1,6 @@
 export const API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8080/api';
 
-
 const TOKEN_KEY = 'b17_token';
 
 export const tokenStore = {
@@ -70,6 +69,16 @@ interface CollegeAuthResponse {
   college: College;
 }
 
+interface OtpSendResponse {
+  sent: boolean;
+  message: string;
+}
+
+interface OtpVerifyResponse {
+  verified: boolean;
+  message: string;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = tokenStore.get();
   const res = await fetch(`${API_BASE}${path}`, {
@@ -107,6 +116,19 @@ export const api = {
 
   getServiceBySlug: (slug: string) =>
     request<ServiceItem>(`/services/${encodeURIComponent(slug)}`),
+
+  sendOtp: (email: string, turnstileToken: string) =>
+    request<OtpSendResponse>('/otp/send', {
+      method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken },
+      body: JSON.stringify({ email }),
+    }),
+
+  verifyOtp: (email: string, otp: string) =>
+    request<OtpVerifyResponse>('/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    }),
 
   registerStudent: async (
     payload: {

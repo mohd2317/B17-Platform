@@ -110,6 +110,11 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+
   const [fullName, setFullName] = useState('');
   const [fatherName, setFatherName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -181,10 +186,68 @@ export default function App() {
     }
   };
 
+    const resetOtpState = () => {
+    setOtpSent(false);
+    setOtpCode('');
+    setEmailVerified(false);
+  };
+
+  const handleSendOtp = async () => {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('Please enter your email address first.');
+      return;
+    }
+    if (!turnstileToken) {
+      setError('Please complete the "Verify you are human" check first.');
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      await api.sendOtp(email.trim(), turnstileToken);
+      setOtpSent(true);
+      setEmailVerified(false);
+      setNotice('OTP sent! Please check your email inbox (and Spam folder).');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send OTP.');
+    } finally {
+      setOtpLoading(false);
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setError('');
+    setNotice('');
+    if (!otpCode.trim()) {
+      setError('Please enter the 6-digit OTP code.');
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      await api.verifyOtp(email.trim(), otpCode.trim());
+      setEmailVerified(true);
+      setNotice('Email verified! Now complete captcha and click Register.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid or expired OTP.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setNotice('');
+
+        if (authMode === 'register' && !emailVerified) {
+      setError('Please verify your email with OTP before registering.');
+      return;
+    }
+
 
     if (!turnstileToken) {
       setError('Please complete the "Verify you are human" check.');
@@ -323,6 +386,7 @@ export default function App() {
     setTurnstileToken('');
     setTurnstileResetKey((k) => k + 1);
     setView('home');
+    resetOtpState();
   };
 
   const openAuthFor = (nextRole: Role, mode: 'login' | 'register' = 'register') => {
@@ -335,6 +399,7 @@ export default function App() {
     setServicesOpen(false);
     setHelpingOpen(false);
     setView('auth');
+    resetOtpState();
   };
 
   return (
@@ -728,6 +793,11 @@ export default function App() {
                 {error}
               </div>
             )}
+            {notice && (
+              <div className="mt-4 rounded-xl border border-[#6B7F4E]/40 bg-[#6B7F4E]/10 px-3.5 py-2.5 text-sm text-[#1F3D2E]">
+                {notice}
+              </div>
+            )}
 
             <form onSubmit={handleAuthSubmit} className="mt-5 space-y-3.5">
               {authMode === 'register' && role === 'student' && (
@@ -801,14 +871,67 @@ export default function App() {
                 </>
               )}
 
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                className="w-full rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E]"
-              />
+                            <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    disabled={authMode === 'register' && emailVerified}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (otpSent || emailVerified) resetOtpState();
+                    }}
+                    placeholder="Email Address"
+                    className="flex-1 rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E] disabled:opacity-70"
+                  />
+                  {authMode === 'register' && !emailVerified && (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={otpLoading}
+                      className="whitespace-nowrap rounded-xl border border-[#1F3D2E] px-3.5 py-2.5 text-xs font-semibold text-[#1F3D2E] transition hover:bg-[#1F3D2E] hover:text-white disabled:opacity-60"
+                    >
+                      {otpLoading ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                    </button>
+                  )}
+                </div>
+
+                {authMode === 'register' && !emailVerified && !otpSent && (
+                  <p className="text-[11px] text-[#5A4A3A]">
+                    Neeche &ldquo;Verify you are human&rdquo; tick karke Send OTP par click karein.
+                  </p>
+                )}
+
+                {authMode === 'register' && emailVerified && (
+                  <p className="text-xs font-semibold text-[#1F3D2E]">
+                    ✓ Email verified
+                  </p>
+                )}
+
+                {authMode === 'register' && otpSent && !emailVerified && (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value)}
+                      placeholder="Enter 6-digit OTP"
+                      className="flex-1 rounded-xl border border-[#A2B5A0] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#1F3D2E]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyOtp}
+                      disabled={otpLoading}
+                      className="whitespace-nowrap rounded-xl bg-[#6B7F4E] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1F3D2E] disabled:opacity-60"
+                    >
+                      {otpLoading ? 'Checking...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <input
                 required
                 type="password"
@@ -836,6 +959,7 @@ export default function App() {
                     : 'Create Account'}
               </button>
             </form>
+
           </section>
         )}
 

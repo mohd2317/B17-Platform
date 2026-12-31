@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/api/services/**",
+                                "/api/otp/**",
                                 "/api/students/register",
                                 "/api/students/login",
                                 "/api/students/applications/track/**",
