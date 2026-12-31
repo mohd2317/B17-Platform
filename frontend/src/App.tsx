@@ -14,8 +14,6 @@ import ForgotPasswordModal from './ForgotPasswordModal';
 type View = 'home' | 'auth' | 'student' | 'college' | 'admin';
 type Role = 'student' | 'college';
 
-const [forgotOpen, setForgotOpen] = useState(false);
-
 const TRUSTED_PARTNERS = [
   { short: 'IPS', name: 'Institute Of Professional Studies', sub: 'Gangoh' },
   { short: 'MSU', name: 'Maa Shakumbhari University', sub: 'Saharanpur' },
@@ -90,6 +88,7 @@ function parseDocs(raw?: string): string[] {
 }
 
 export default function App() {
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [view, setView] = useState<View>('home');
   const [services, setServices] = useState<ServiceItem[]>(FALLBACK_SERVICES);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
