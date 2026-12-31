@@ -77,13 +77,5 @@ public class StudentController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-
-    @PatchMapping("/applications/{id}/status")
-    public ResponseEntity<StudentApplication> updateStatus(
-            @PathVariable Long id,
-            @RequestBody Map<String, String> body) {
-        return studentService.updateStatus(id, body.get("status"), body.get("registrationNumber"))
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
+    
 }

@@ -20,6 +20,7 @@ public class StudentApplication {
     private String registrationNumber;
     private String notes;
     private LocalDateTime updatedAt = LocalDateTime.now();
+    private String handledBy;
 
     @PrePersist
     public void onCreate() {
@@ -52,4 +53,9 @@ public class StudentApplication {
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public String getHandledBy() { return handledBy; }
+    public void setHandledBy(String handledBy) {
+        this.handledBy = handledBy;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

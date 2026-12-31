@@ -9,9 +9,12 @@ import {
   type StudentApplication,
 } from './api';
 import TurnstileWidget from './TurnstileWidget';
+import ForgotPasswordModal from './ForgotPasswordModal';
 
 type View = 'home' | 'auth' | 'student' | 'college' | 'admin';
 type Role = 'student' | 'college';
+
+const [forgotOpen, setForgotOpen] = useState(false);
 
 const TRUSTED_PARTNERS = [
   { short: 'IPS', name: 'Institute Of Professional Studies', sub: 'Gangoh' },
@@ -260,6 +263,7 @@ export default function App() {
       if (role === 'student') {
         const s =
           authMode === 'login'
+        
             ? await api.loginStudent(email.trim(), password, turnstileToken)
             : await api.registerStudent(
                 {
@@ -966,9 +970,18 @@ export default function App() {
                   : authMode === 'login'
                     ? 'Login'
                     : 'Create Account'}
-              </button>
-            </form>
+              </button>        
 
+              {authMode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => setForgotOpen(true)}
+                  className="mt-2 block w-full text-center text-xs font-semibold text-[#4C6A73] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </form>
           </section>
         )}
 
@@ -1403,6 +1416,10 @@ export default function App() {
           </div>
         </div>
       )}
+            {forgotOpen && (
+        <ForgotPasswordModal defaultRole={role} onClose={() => setForgotOpen(false)} />
+      )}
+
     </div>
   );
 }
