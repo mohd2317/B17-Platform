@@ -54,7 +54,7 @@ public class AdminController {
             studentMap.put(s.getId(), s);
         }
 
-        List> applications = new ArrayList<>();
+        List<Map<String,Object>> applications = new ArrayList<>();
         for (StudentApplication app : appRepo.findAll()) {
             Student s = studentMap.get(app.getStudentId());
             Map<String, Object> row = new LinkedHashMap<>();
@@ -71,7 +71,8 @@ public class AdminController {
             applications.add(row);
         }
 
-        List> batches = new ArrayList<>();
+        List<Map<String,Object>> batches = new ArrayList<>();
+
         int totalBatchStudents = 0;
         for (CollegeBatch b : batchRepo.findAll()) {
             College c = b.getCollege();
