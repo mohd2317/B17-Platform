@@ -1,32 +1,20 @@
-<div align="center">
+<p align="center"> <img src="https://img.shields.io/badge/B--17-Platform%20V3-1F3D2E?style=for-the-badge" alt="B-17 Platform V3" /> <img src="https://img.shields.io/badge/Java%2021-Spring%20Boot%203.4.5-6B7F4E?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" /> <img src="https://img.shields.io/badge/React-Vite%20%2B%20TypeScript-4C6A73?style=for-the-badge&logo=react&logoColor=white" alt="React + Vite" /> <img src="https://img.shields.io/badge/PostgreSQL-Neon%20Serverless-336791?style=for-the-badge&logo=postgresql&logoColor=white" alt="Neon PostgreSQL" /> <img src="https://img.shields.io/badge/Hosting-%240%2Fmonth%20Free%20Tier-DCC8A3?style=for-the-badge" alt="Zero Budget" /> </p>
 
-# B-17 Platform
+<h1 align="center">B-17 Platform (Student &amp; Campus Services)</h1> <p align="center"> <strong>&ldquo;Your Trust, Our Dedication&rdquo;</strong><br /> Assisted academic &amp; certificate form filing for students, schools, and colleges — built on a <strong>strictly \$0/month</strong> production stack. </p>
 
-**Student & Campus Services — *"Your Trust, Our Dedication"***
-
-Built by **Boys 17** · Assisted academic form filing & Helping Hand platform for students, schools, and colleges.
-
-<p align="center">
-  <a href="https://b17-platform-xi.vercel.app"><img src="https://img.shields.io/badge/Live%20App-Vercel-1F3D2E?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" /></a>
-  <a href="https://b17-backend.onrender.com/api/health"><img src="https://img.shields.io/badge/API-Render%20Docker-4C6A73?style=for-the-badge&logo=render&logoColor=white" alt="Backend API" /></a>
-  <a href="https://openjdk.org/"><img src="https://img.shields.io/badge/Java-21-6B7F4E?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" /></a>
-  <a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-3.4.5-6B7F4E?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" /></a>
-  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-TypeScript%20+%20Vite-1F3D2E?style=for-the-badge&logo=react&logoColor=white" alt="React" /></a>
-  <a href="https://neon.tech/"><img src="https://img.shields.io/badge/PostgreSQL-Neon-4C6A73?style=for-the-badge&logo=postgresql&logoColor=white" alt="Neon PostgreSQL" /></a>
-</p>
-
-
-</div>
+<p align="center"> <a href="https://b17-platform-xi.vercel.app"><img src="https://img.shields.io/badge/Live%20Frontend-Vercel-1F3D2E?style=flat-square&logo=vercel&logoColor=white" alt="Live Frontend" /></a> <a href="https://b17-backend.onrender.com/api/health"><img src="https://img.shields.io/badge/Health%20Check-Render%20API-4C6A73?style=flat-square&logo=render&logoColor=white" alt="Health Check" /></a> <a href="https://github.com/mohd2317/B17-Platform"><img src="https://img.shields.io/badge/Source%20Code-GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" /></a> </p>
 
 ---
 
-## Overview
+## What Changed in V3 (Latest Production Release)
 
-**B-17** simplifies admissions, exam forms, scholarships, and supporting document applications (Bank A/c, Income, Caste, and Domicile certificates) for individual students and partner schools/colleges — paired with a free **Helping Hand** hub for notes and previous years' exam papers.
-
-- **Live Web App:** https://b17-platform-xi.vercel.app
-- **Health Check:** https://b17-backend.onrender.com/api/health
-- **Theme:** Forest & Sand (`#1F3D2E` · `#4C6A73` · `#6B7F4E` · `#DCC8A3` · `#A2B5A0` · `#F8F7F4`)
+* **Student Multi-Select Form Requests:** Pick multiple services in a single submission (e.g., *Income + Caste + Domicile + Scholarship*); the platform creates separate tracked applications with unique `B17-...` codes.
+* **Self-Apply vs. Assisted Filing:** Every service's Required Documents modal offers **`Apply Yourself ↗`** (official government/university portal + guidance) alongside **`Apply via B-17`**.
+* **Official Status Links & Bank SMS Guidance:** Student dashboard cards, WhatsApp updates, and Brevo status emails automatically attach **e-District UP** / **UP Scholarship** status-check links (or Bank Account SMS confirmation notice).
+* **Zero-Cost WhatsApp Operations (`AdminPanel`):** Team members unlock the desk with their name and use 1-click **`Accept & WA`** (pre-filled required documents request via `wa.me`) and **`Send Ref`** (status, reference number, and official portal link) with **\$0 WhatsApp API cost**.
+* **College Bulk Excel → Database Portal:** Admins upload department-wise `.xlsx` sheets (`Department | Student Name | Father Name | Reference No | Status`) parsed via **Apache POI** directly into Neon PostgreSQL (`college_batch_records`). Colleges view a **searchable, department-filtered table** and **download `.xlsx` reports** anytime — with zero notifications sent to individual students.
+* **Helping Hand Communities (Jobs & Opportunities):** Separate **Boys** and **Girls** WhatsApp Channel/Group cards (Link + QR Code ready) dedicated to fresher vacancies, internships, and career updates.
+* **UX Polish & Trusted Partners Marquee:** Click-outside + `Esc` auto-closing opaque navbar dropdowns, clean logged-in dashboard header, and a pause-on-hover infinite marquee of **7 partner institutions** (`MSU`, `IPS`, `RKM`, `KIEM`, `RMIET`, `WCMT`, `AKIC`).
 
 ---
 
@@ -34,91 +22,58 @@ Built by **Boys 17** · Assisted academic form filing & Helping Hand platform fo
 
 ```mermaid
 flowchart LR
-    U["Users (Students, Colleges, B-17 Team)"] --> V["Vercel (React + Vite + TypeScript)"]
-    V -->|"HTTPS + JWT + Turnstile"| R["Render Docker (Spring Boot 3.4 · Java 21)"]
-    R --> RL["RateLimitFilter (12 req/min/IP)"]
-    RL --> SC["Spring Security + JWT"]
-    SC --> N["Neon PostgreSQL 18.7"]
-    SC --> B["Brevo HTTPS API (OTP & Status Emails)"]
-    SC --> CF["Cloudflare Turnstile (Bot Verification)"]
-    SC --> POI["Apache POI (.xlsx Backup Export)"]
-    UM["UptimeRobot (14m ping)"] -.->|"GET /api/health"| R
+  Student["Student / College Browser"] --> Vercel["Vercel Frontend\n(React + Vite + TS)"]
+  Vercel -->|"REST + JWT / Turnstile"| Render["Render Backend (Docker)\nSpring Boot 3.4.5 · Java 21"]
+  Render --> Neon[("Neon Serverless\nPostgreSQL")]
+  Render --> Brevo["Brevo HTTPS API\n(OTP + Status Emails)"]
+  Render --> CF["Cloudflare Turnstile\n(Bot Protection)"]
+  Uptime["UptimeRobot\n(Every 5 min)"] -->|"GET /api/health"| Render
+  Admin["B-17 Team Admin Desk"] -->|"X-Admin-Key + .xlsx Upload"| Render
+  Admin -->|"1-Click wa.me"| WA["WhatsApp\n(Zero API Cost)"]
 ```
 
 ---
 
-## Core User Flow (Student Registration, OTP & Tracking)
+## Bulk College & Department Workflow
 
 ```mermaid
 sequenceDiagram
-    participant S as Student
-    participant FE as Vercel Frontend
-    participant BE as Render Backend
-    participant CF as Cloudflare Turnstile
-    participant BR as Brevo Email API
-    participant DB as Neon PostgreSQL
+  participant C as College / School
+  participant B17 as B-17 Team
+  participant API as Spring Boot + Apache POI
+  participant DB as Neon PostgreSQL
 
-    S->>FE: Enter details, complete Turnstile & click Send OTP
-    FE->>BE: POST /api/otp/send (X-Turnstile-Token)
-    BE->>CF: Verify token
-    CF-->>BE: Valid
-    BE->>BR: Send 6-digit OTP (5m TTL)
-    BR-->>S: OTP delivered via email
-    S->>FE: Enter OTP & click Verify
-    FE->>BE: POST /api/otp/verify
-    BE-->>FE: Verified
-    S->>FE: Complete captcha & click Create Account
-    FE->>BE: POST /api/students/register
-    BE->>DB: Save BCrypt-hashed student
-    BE-->>FE: JWT + StudentResponse DTO
-    S->>FE: Submit application
-    FE->>BE: POST /api/students/applications
-    BE->>DB: Generate & save trackingCode (B17-XXXXXXXX)
-    BE->>BR: Send confirmation email with Tracking Code
+  C->>API: Submit bulk batch request (offline docs handoff)
+  Note over C,DB: Zero SMS / Email sent to individual students
+  B17->>API: Upload department-wise .xlsx via Admin Panel (X-Admin-Key)
+  API->>DB: Replace & store rows in college_batch_records
+  C->>API: View searchable department table (JWT protected)
+  C->>API: Download latest .xlsx report (1-click)
 ```
 
 ---
 
-## B-17 Team Admin Workflow
-
-```mermaid
-flowchart TD
-    A["Open Team Admin Desk"] --> B["Enter Member Name + Admin Key (X-Admin-Key)"]
-    B --> C["GET /api/admin/overview"]
-    C --> D["View Student Applications & College Batches"]
-    D --> E["Update Status + Ref / Reg No. + Team Member Name"]
-    E --> F["PUT /api/admin/applications/:id/status"]
-    F --> G["Save to Neon DB (handledBy audit field)"]
-    F --> H["Brevo sends Status Update email to student"]
-    D --> I["Download 2-sheet Excel (.xlsx) Backup"]
-```
-
----
-
-## Key Features
-
-- **Public Services & Helping Hand:** Click any service to inspect its Required Documents drawer without logging in; free Notes & Previous Years' Exam Papers hub.
-- **Student Portal:** Email OTP-verified signup, application submission with Doc Readiness Check, unique tracking codes (`B17-...`), and automatic confirmation & status update emails.
-- **School / College Bulk Portal:** Submit bulk student batches with session, course, and total student count tracking.
-- **B-17 Team Admin Desk:** Key-protected management dashboard showing live KPIs, full application/batch tables, **Team Member Name (`handledBy`) + Ref / Reg No. + Status** updates, and 1-click `.xlsx` backup export.
-- **Forgot Password Flow:** OTP-verified password reset modal for both Student and College accounts.
-
----
-
-## Security & Engineering Highlights
+## Security & Reliability Controls
 
 | Layer | Implementation |
 | --- | --- |
-| Authentication | BCrypt password hashing + stateless JWT (`jjwt 0.12.6`) |
-| API Contracts | Java 21 `record` DTOs (`StudentResponse`, `CollegeResponse`) — password hashes never serialized |
-| Access Control | Status updates strictly isolated to key-protected `/api/admin/**` (`X-Admin-Key`) |
-| Bot & Abuse Protection | Cloudflare Turnstile (`siteverify`) + in-memory per-IP rate limiting (`RateLimitFilter`, HTTP `429`) |
-| Email Security | Brevo HTTPS REST API (zero SMTP port issues on Render Free tier) |
-| Error Hardening | Global `@RestControllerAdvice` (`GlobalExceptionHandler`) + suppressed stack traces |
-| Frontend Security | Vercel SPA rewrites + security headers (`vercel.json`: `nosniff`, `DENY`, `strict-origin-when-cross-origin`) |
-| Reliability | `GET /api/health` endpoint for zero-cost UptimeRobot keep-alive monitoring |
+| Authentication | Spring Security + BCrypt + JWT (`jjwt 0.12.6`) |
+| Email Verification | 6-digit `SecureRandom` OTP via Brevo HTTPS API (5-min TTL, 45s cooldown, max 5 attempts) |
+| Bot Protection | Cloudflare Turnstile server-side verification (`X-Turnstile-Token`) |
+| Rate Limiting | In-memory per-IP filter (12 req/min → HTTP `429`) on sensitive POST endpoints |
+| Admin Isolation | `X-Admin-Key` header reusing `EXPORT_SECRET`; duplicate student status PATCH route removed |
+| Data Integrity | Java 21 `record` DTOs (`StudentResponse`, `CollegeResponse`), global `@RestControllerAdvice`, stack traces suppressed |
+| Uptime Monitoring | `/api/health` monitored every 5 minutes via UptimeRobot (keeps free Render instance awake) |
+| Hosting Headers | `vercel.json` SPA rewrites + security headers |
 
-> **Why no Redis in Phase 1?** Running on a single `$0` Render instance (`512 MB RAM`), in-memory `ConcurrentHashMap` stores for OTPs and rate limiting keep latency minimal with zero extra infrastructure overhead. Redis can be introduced when scaling to multiple backend instances.
+---
+
+## Key Engineering Decisions (\$0 Budget)
+
+1. **Brevo HTTPS API over SMTP:** Render free tier blocks outbound SMTP ports; calling `https://api.brevo.com/v3/smtp/email` via Spring `RestClient` works reliably with **zero extra Maven dependencies** (`300 emails/day` free).
+2. **In-Memory `ConcurrentHashMap` over Redis (Phase 1):** On a single `512 MB RAM` Render instance, `ConcurrentHashMap` for OTPs and rate limiting is zero-cost and fastest. Redis is intentionally deferred until horizontal scaling.
+3. **Zero-Cost WhatsApp (`wa.me`):** Pre-filled deep links give team members 1-click document requests and ref-number delivery without paying for WhatsApp Business API templates.
+4. **Hybrid Bulk Storage (PostgreSQL + Excel):** Apache POI parses uploaded `.xlsx` sheets into `college_batch_records` for live search/filtering while preserving 1-click `.xlsx` export for college offices.
 
 ---
 
@@ -130,60 +85,53 @@ B17-Platform/
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src/main/java/com/b17/platform/
-│       ├── controller/   # Admin, AuthPassword, College, Export, Health, Otp, Service, Student
-│       ├── dto/          # Java 21 record DTOs (StudentResponse, CollegeResponse)
-│       ├── entity/       # College, CollegeBatch, ServiceItem, Student, StudentApplication
-│       ├── exception/    # GlobalExceptionHandler
-│       ├── repository/   # Spring Data JPA repositories
-│       ├── security/     # JwtService, JwtAuthenticationFilter, RateLimitFilter, SecurityConfig
-│       └── service/      # College, Email, Export, Otp, ServiceCatalog, Student, Turnstile
+│       ├── controller/     # AdminController, AuthPasswordController, CollegeBatchExcelController, HealthController, OtpController, ...
+│       ├── dto/            # StudentResponse, CollegeResponse (Java 21 records)
+│       ├── entity/         # Student, StudentApplication, College, CollegeBatch, CollegeBatchRecord
+│       ├── exception/      # GlobalExceptionHandler
+│       ├── repository/     # Spring Data JPA repositories
+│       ├── security/       # SecurityConfig, RateLimitFilter, JWT helpers
+│       └── service/        # StudentService, CollegeService, OtpService, EmailService, TurnstileService
 └── frontend/
     ├── vercel.json
+    ├── public/
+    │   ├── partners/       # Optional logo PNGs: msu.png, ips.png, rkm.png, kiem.png, rmiet.png, wcmt.png, akic.png
+    │   └── community/      # Optional QR PNGs: boys-qr.png, girls-qr.png
     └── src/
-        ├── App.tsx                 # Public landing, Auth, Student & College portals
-        ├── AdminPanel.tsx          # B-17 Team Admin Desk
-        ├── ForgotPasswordModal.tsx # OTP-verified password reset
-        ├── TurnstileWidget.tsx     # Cloudflare Turnstile wrapper
-        └── api.ts                  # Typed API client + JWT storage
+        ├── App.tsx                     # Landing, Auth, Student/College Dashboards, Partner Marquee, WhatsApp Modals
+        ├── AdminPanel.tsx              # Team Desk, Accept & WA, Send Ref, .xlsx Upload & Backup Export
+        ├── CollegeRecordsSection.tsx   # Searchable department table + 1-click .xlsx download
+        ├── ForgotPasswordModal.tsx     # Email OTP password reset
+        ├── TurnstileWidget.tsx         # Cloudflare Turnstile wrapper
+        └── api.ts                      # Typed REST API client
 ```
 
 ---
 
 ## Environment Variables
 
-| Scope | Variables |
-| --- | --- |
-| **Backend (`Render` / IntelliJ)** | `NEON_DB_URL`, `NEON_DB_USERNAME`, `NEON_DB_PASSWORD`, `EXPORT_SECRET`, `TURNSTILE_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `ALLOWED_ORIGINS` |
-| **Frontend (`Vercel` / `.env`)** | `VITE_API_BASE`, `VITE_TURNSTILE_SITE_KEY` |
+**Backend (Render):**
 
----
+* `NEON_DB_URL`, `NEON_DB_USERNAME`, `NEON_DB_PASSWORD`
+* `JWT_SECRET`, `EXPORT_SECRET` *(also used as `X-Admin-Key`)*
+* `TURNSTILE_SECRET_KEY`
+* `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`
 
-## Local Development
+**Frontend (Vercel):**
 
-```bash
-# Backend (JDK 21 required; add -Djava.net.preferIPv6Addresses=true on IPv6 networks for Neon)
-cd backend
-./mvnw spring-boot:run
-
-# Frontend
-cd frontend
-npm install
-npm run dev
-```
+* `VITE_API_BASE` → `https://b17-backend.onrender.com/api`
+* `VITE_TURNSTILE_SITE_KEY`
 
 ---
 
 ## Roadmap
 
-- **Phase 1 (Live):** Assisted academic forms, supporting docs, Helping Hand hub, Email OTP, Team Admin Desk, `.xlsx` backups.
-- **Phase 2 (Planned):** Custom campus apparel (tracksuits, hoodies, sweatshirts with partner institution logos) + downloadable Notes & PYQ PDF library.
+* \[x\] **V1:** Student & College portals, JWT Auth, Turnstile, Excel backup export
+* \[x\] **V2:** Brevo OTP, Admin Desk, Forgot Password, Rate Limiter, DTOs, Health Check + UptimeRobot
+* \[x\] **V3:** Multi-select services, `Apply Yourself ↗`, 7-partner marquee, Boys/Girls WhatsApp communities, `Accept & WA` / `Send Ref`, College Bulk `.xlsx` → DB Portal
+* \[ \] **Assets:** Add real PNG partner logos (`public/partners/`) & WhatsApp Channel links + QRs (`public/community/`)
+* \[ \] **Phase 2:** Partner-branded campus apparel module (tracksuits, hoodies, sweatshirts) & Redis on horizontal scale
 
 ---
 
-<div align="center">
-
-**Trusted Partners:** IPS (Gangoh) · MSU (Saharanpur) · RKM Inter College (Gangoh) · NSR (Gangoh)
-
-*Made with dedication by **Boys 17***
-
-</div>
+<p align="center">Built by <strong>Mohd Bilal</strong> &amp; <strong>Boys 17</strong> · <a href="https://mohd2317.github.io/mohd-bilal-portfolio/">Portfolio</a> · <a href="https://www.linkedin.com/in/mohd-bilal-149319325/">LinkedIn</a></p>
