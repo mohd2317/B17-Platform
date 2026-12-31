@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import AdminPanel from './AdminPanel';
 import {
   api,
@@ -13,13 +13,127 @@ import ForgotPasswordModal from './ForgotPasswordModal';
 
 type View = 'home' | 'auth' | 'student' | 'college' | 'admin';
 type Role = 'student' | 'college';
+type CommunityKey = 'boys' | 'girls';
 
-const TRUSTED_PARTNERS = [
-  { short: 'IPS', name: 'Institute Of Professional Studies', sub: 'Gangoh' },
-  { short: 'MSU', name: 'Maa Shakumbhari University', sub: 'Saharanpur' },
-  { short: 'RKM', name: 'Ram Krishan Mehta Inter College', sub: 'Gangoh' },
-  { short: 'NSR', name: 'Namatus Salihat Rasheedi', sub: 'Gangoh · Primary' },
+type Partner = {
+  slug: string;
+  short: string;
+  name: string;
+  sub: string;
+  mapUrl: string;
+};
+
+const TRUSTED_PARTNERS: Partner[] = [
+  {
+    slug: 'msu',
+    short: 'MSU',
+    name: 'Maa Shakambhari University',
+    sub: 'Saharanpur',
+    mapUrl: 'https://share.google/KQlHsgwAgTDP1JLZs',
+  },
+  {
+    slug: 'ips',
+    short: 'IPS',
+    name: 'Institute of Professional Studies',
+    sub: 'Gangoh',
+    mapUrl: 'https://share.google/DtmTXGgBfIMXa970U',
+  },
+  {
+    slug: 'rkm',
+    short: 'RKM',
+    name: 'Ram Krishn Mehta Inter College',
+    sub: 'Gangoh',
+    mapUrl: 'https://share.google/XOZoV9hZWalFpXeXU',
+  },
+  {
+    slug: 'kiem',
+    short: 'KIEM',
+    name: 'Krishna Institute of Education & Management',
+    sub: 'Partner Institute',
+    mapUrl: 'https://share.google/94xu3SBl3hLGF7D2Q',
+  },
+  {
+    slug: 'rmiet',
+    short: 'RMIET',
+    name: 'Rajiv Memorial Institute (RMIET)',
+    sub: 'Partner Institute',
+    mapUrl: 'https://share.google/w31MLJJq5ih3kSvtD',
+  },
+  {
+    slug: 'wcmt',
+    short: 'WCMT',
+    name: 'Webtech College of Management & Technology',
+    sub: 'Gangoh, Saharanpur',
+    mapUrl: 'https://share.google/jXRSKxFJBMjMiL82J',
+  },
+  {
+    slug: 'akic',
+    short: 'AKIC',
+    name: "Aarya Kanya Inter College (Verma's Nivas)",
+    sub: 'Partner School',
+    mapUrl: 'https://share.google/jlLUf0SgmdjETo3A7',
+  },
 ];
+
+// Apne WhatsApp Channel / Group ke real links yahan paste kar dena.
+// QR code images: frontend/public/community/boys-qr.png aur girls-qr.png
+const WHATSAPP_COMMUNITIES: Record<
+  CommunityKey,
+  { title: string; subtitle: string; url: string; qrPath: string; desc: string }
+> = {
+  boys: {
+    title: 'Boys · Freshers Jobs & Opportunities',
+    subtitle: 'WhatsApp Channel / Group',
+    url: '', // e.g. 'https://whatsapp.com/channel/...'
+    qrPath: '/community/boys-qr.png',
+    desc: 'Freshers job vacancies, internships, walk-in drives, aur career updates sirf Boys community ke liye.',
+  },
+  girls: {
+    title: 'Girls · Freshers Jobs & Opportunities',
+    subtitle: 'WhatsApp Channel / Group',
+    url: '', // e.g. 'https://whatsapp.com/channel/...'
+    qrPath: '/community/girls-qr.png',
+    desc: 'Freshers job vacancies, internships, scholarships, aur career updates sirf Girls community ke liye.',
+  },
+};
+
+const OFFICIAL_PORTALS: Record<string, { label: string; url: string; helper: string }> = {
+  admission: {
+    label: 'MSU Official Portal',
+    url: 'https://msuniversity.ac.in',
+    helper: 'Khud apply karne ke liye university ke official admission portal par jayein.',
+  },
+  exam: {
+    label: 'MSU Exam Portal',
+    url: 'https://msuniversity.ac.in',
+    helper: 'Khud apply karne ke liye official university exam portal par jayein.',
+  },
+  scholarship: {
+    label: 'UP Scholarship Portal',
+    url: 'https://scholarship.up.gov.in',
+    helper: 'Fresh / Renewal UP Scholarship form ya status check karne ke liye official portal kholein.',
+  },
+  'income-cert': {
+    label: 'e-District UP Portal',
+    url: 'https://edistrict.up.gov.in',
+    helper: 'Income Certificate khud apply karne ya status check karne ke liye e-District UP kholein.',
+  },
+  'caste-cert': {
+    label: 'e-District UP Portal',
+    url: 'https://edistrict.up.gov.in',
+    helper: 'Caste Certificate khud apply karne ya status check karne ke liye e-District UP kholein.',
+  },
+  'domicile-cert': {
+    label: 'e-District UP Portal',
+    url: 'https://edistrict.up.gov.in',
+    helper: 'Domicile Certificate khud apply karne ya status check karne ke liye e-District UP kholein.',
+  },
+  'bank-account': {
+    label: 'Jan Dhan / Bank Info',
+    url: 'https://pmjdy.gov.in',
+    helper: 'Bank account open hone ke baad aapke registered mobile number par Bank Account No. ka SMS/message aa jayega.',
+  },
+};
 
 const FALLBACK_SERVICES: ServiceItem[] = [
   {
@@ -87,7 +201,63 @@ function parseDocs(raw?: string): string[] {
     .filter(Boolean);
 }
 
+function PartnerCard({ partner }: { partner: Partner }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <a
+      href={partner.mapUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="flex w-72 shrink-0 items-center gap-3 rounded-2xl border border-[#A2B5A0]/40 bg-[#F8F7F4] p-4 transition hover:border-[#1F3D2E] hover:shadow-sm"
+    >
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#DCC8A3] text-xs font-extrabold text-[#1F3D2E]">
+        {!imgFailed ? (
+          <img
+            src={`/partners/${partner.slug}.png`}
+            alt={partner.name}
+            onError={() => setImgFailed(true)}
+            className="h-full w-full bg-white object-contain p-1"
+          />
+        ) : (
+          <span>{partner.short}</span>
+        )}
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-bold text-[#1F3D2E]">{partner.name}</p>
+        <p className="truncate text-xs text-[#5A4A3A]">{partner.sub}</p>
+      </div>
+    </a>
+  );
+}
+
+function CommunityQrImage({ src, alt }: { src: string; alt: string }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imgFailed) {
+    return (
+      <div className="flex h-44 w-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#A2B5A0] bg-[#F8F7F4] px-3 text-center">
+        <span className="text-xs font-bold text-[#1F3D2E]">QR Coming Soon</span>
+        <span className="mt-1 text-[11px] text-[#5A4A3A]">
+          Add image in public/community/
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setImgFailed(true)}
+      className="h-44 w-44 rounded-2xl border border-[#A2B5A0]/50 bg-white object-contain p-2 shadow-sm"
+    />
+  );
+}
+
 export default function App() {
+  const navRef = useRef<HTMLElement | null>(null);
+
   const [forgotOpen, setForgotOpen] = useState(false);
   const [view, setView] = useState<View>('home');
   const [services, setServices] = useState<ServiceItem[]>(FALLBACK_SERVICES);
@@ -95,7 +265,7 @@ export default function App() {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [helpingOpen, setHelpingOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
-  const [helpingTopic, setHelpingTopic] = useState<'notes' | 'papers' | null>(null);
+  const [communityModal, setCommunityModal] = useState<CommunityKey | null>(null);
 
   const [trackInput, setTrackInput] = useState('');
   const [trackResult, setTrackResult] = useState<StudentApplication | null>(null);
@@ -127,8 +297,8 @@ export default function App() {
   const [udiseCode, setUdiseCode] = useState('');
 
   const [apps, setApps] = useState<StudentApplication[]>([]);
-  const [appSlug, setAppSlug] = useState('admission');
-  const [appFormName, setAppFormName] = useState('Admission Form (BCA)');
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(['admission']);
+  const [appFormName, setAppFormName] = useState('');
   const [appRollNo, setAppRollNo] = useState('');
   const [appNotes, setAppNotes] = useState('');
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
@@ -141,6 +311,7 @@ export default function App() {
   const [batchSemester, setBatchSemester] = useState('1st Year');
   const [batchNotes, setBatchNotes] = useState('');
 
+  // Load services + server health
   useEffect(() => {
     api
       .getServices()
@@ -155,9 +326,51 @@ export default function App() {
       });
   }, []);
 
-  const currentServiceForForm =
-    services.find((s) => s.slug === appSlug) ?? FALLBACK_SERVICES[0];
-  const formDocs = parseDocs(currentServiceForForm?.requiredDocuments);
+  // Auto-close navbar dropdowns when clicking outside or pressing Escape
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setServicesOpen(false);
+        setHelpingOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setServicesOpen(false);
+        setHelpingOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const isInDashboard = view === 'student' || view === 'college';
+
+  const formDocs = useMemo(() => {
+    const activeSlugs = selectedSlugs.length > 0 ? selectedSlugs : ['admission'];
+    const docSet = new Set<string>();
+    for (const slug of activeSlugs) {
+      const svc = services.find((s) => s.slug === slug);
+      for (const d of parseDocs(svc?.requiredDocuments)) {
+        docSet.add(d);
+      }
+    }
+    return Array.from(docSet);
+  }, [selectedSlugs, services]);
+
+  const toggleServiceSlug = (slug: string) => {
+    setSelectedSlugs((prev) => {
+      if (prev.includes(slug)) {
+        if (prev.length === 1) return prev; // Keep at least 1 selected
+        return prev.filter((item) => item !== slug);
+      }
+      return [...prev, slug];
+    });
+  };
 
   const totalBatchStudents = (college?.batches ?? []).reduce(
     (sum, batch) => sum + (Number(batch.studentCount) || 0),
@@ -189,7 +402,7 @@ export default function App() {
     }
   };
 
-    const resetOtpState = () => {
+  const resetOtpState = () => {
     setOtpSent(false);
     setOtpCode('');
     setEmailVerified(false);
@@ -232,7 +445,7 @@ export default function App() {
     try {
       await api.verifyOtp(email.trim(), otpCode.trim());
       setEmailVerified(true);
-      setNotice('Email verified! Now complete captcha and click Register.');
+      setNotice('Email verified! Now complete captcha and click Create Account.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid or expired OTP.');
     } finally {
@@ -240,17 +453,15 @@ export default function App() {
     }
   };
 
-
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setNotice('');
 
-        if (authMode === 'register' && !emailVerified) {
+    if (authMode === 'register' && !emailVerified) {
       setError('Please verify your email with OTP before registering.');
       return;
     }
-
 
     if (!turnstileToken) {
       setError('Please complete the "Verify you are human" check.');
@@ -262,7 +473,6 @@ export default function App() {
       if (role === 'student') {
         const s =
           authMode === 'login'
-        
             ? await api.loginStudent(email.trim(), password, turnstileToken)
             : await api.registerStudent(
                 {
@@ -313,6 +523,11 @@ export default function App() {
   const handleStudentAppSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!student) return;
+    if (selectedSlugs.length === 0) {
+      setError('Please select at least one service.');
+      return;
+    }
+
     setError('');
     setNotice('');
     setLoading(true);
@@ -327,17 +542,37 @@ export default function App() {
       .join(' | ');
 
     try {
-      const created = await api.submitStudentApp({
-        studentId: student.id,
-        serviceSlug: appSlug,
-        formName: appFormName.trim() || currentServiceForForm.name,
-        notes: combinedNotes,
-      });
+      const trackingCodes: string[] = [];
+      for (const slug of selectedSlugs) {
+        const svc = services.find((s) => s.slug === slug);
+        const displayLabel = appFormName.trim()
+          ? selectedSlugs.length > 1
+            ? `${svc?.name ?? slug} (${appFormName.trim()})`
+            : appFormName.trim()
+          : svc?.name ?? slug;
+
+        const created = await api.submitStudentApp({
+          studentId: student.id,
+          serviceSlug: slug,
+          formName: displayLabel,
+          notes: combinedNotes,
+        });
+        trackingCodes.push(created.trackingCode);
+      }
+
       await loadStudentApps(student.id);
+      setAppFormName('');
       setAppRollNo('');
       setAppNotes('');
       setCheckedDocs({});
-      setNotice(`Application submitted! Tracking Code: ${created.trackingCode}`);
+      const includesBank = selectedSlugs.includes('bank-account');
+      setNotice(
+        `${trackingCodes.length} request submitted! Tracking Code(s): ${trackingCodes.join(', ')}${
+          includesBank
+            ? ' — Bank Account open hone par aapke registered number par SMS/message aa jayega.'
+            : ''
+        }`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit application.');
     } finally {
@@ -372,7 +607,7 @@ export default function App() {
       setBatchCourse('');
       setStudentCount('30');
       setBatchNotes('');
-      setNotice('Batch added! You can add another batch right below.');
+      setNotice('Batch added! B-17 team offline docs lekar Excel report update karegi (students ko koi message nahi jayega).');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add batch.');
     } finally {
@@ -389,6 +624,8 @@ export default function App() {
     setError('');
     setTurnstileToken('');
     setTurnstileResetKey((k) => k + 1);
+    setServicesOpen(false);
+    setHelpingOpen(false);
     setView('home');
     resetOtpState();
   };
@@ -407,15 +644,31 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] text-[#1F3D2E] font-sans">
-      <header className="sticky top-0 z-40 border-b border-[#A2B5A0]/40 bg-[#F8F7F4]/95 backdrop-blur">
+    <div className="min-h-screen bg-[#F8F7F4] font-sans text-[#1F3D2E]">
+      <style>{`
+        @keyframes b17-marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .b17-marquee-track {
+          display: flex;
+          width: max-content;
+          gap: 1rem;
+          animation: b17-marquee 30s linear infinite;
+        }
+        .b17-marquee-wrapper:hover .b17-marquee-track {
+          animation-play-state: paused;
+        }
+      `}</style>
+
+      <header className="sticky top-0 z-40 border-b border-[#A2B5A0]/40 bg-[#F8F7F4] shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => {
               setServicesOpen(false);
               setHelpingOpen(false);
-              setView('home');
+              setView(student ? 'student' : college ? 'college' : 'home');
             }}
             className="flex items-center gap-2.5 text-left"
           >
@@ -430,58 +683,62 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="flex items-center gap-2 sm:gap-5">
-            <button
-              type="button"
-              onClick={() => {
-                setServicesOpen(false);
-                setHelpingOpen(false);
-                setView('home');
-              }}
-              className={`rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
-                view === 'home'
-                  ? 'bg-[#DCC8A3]/45 text-[#1F3D2E]'
-                  : 'text-[#5A4A3A] hover:text-[#1F3D2E]'
-              }`}
-            >
-              Home
-            </button>
+          <nav ref={navRef} className="flex items-center gap-2 sm:gap-4">
+            {!isInDashboard && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServicesOpen(false);
+                    setHelpingOpen(false);
+                    setView('home');
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
+                    view === 'home'
+                      ? 'bg-[#DCC8A3]/45 text-[#1F3D2E]'
+                      : 'text-[#5A4A3A] hover:text-[#1F3D2E]'
+                  }`}
+                >
+                  Home
+                </button>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setServicesOpen((prev) => !prev);
-                  setHelpingOpen(false);
-                }}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#5A4A3A] transition hover:text-[#1F3D2E]"
-              >
-                Services
-                <span className="text-xs">{servicesOpen ? '▲' : '▼'}</span>
-              </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setServicesOpen((prev) => !prev);
+                      setHelpingOpen(false);
+                    }}
+                    className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#5A4A3A] transition hover:text-[#1F3D2E]"
+                  >
+                    Services
+                    <span className="text-xs">{servicesOpen ? '▲' : '▼'}</span>
+                  </button>
 
-              {servicesOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#A2B5A0]/50 bg-white p-2 shadow-lg">
-                  <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5A4A3A]">
-                    Click to view required documents
-                  </p>
-                  {services.map((svc) => (
-                    <button
-                      key={svc.slug}
-                      type="button"
-                      onClick={() => {
-                        setSelectedService(svc);
-                        setServicesOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] transition hover:bg-[#DCC8A3]/35"
-                    >
-                      <span>{svc.name}</span>
-                      <span className="text-[11px] font-medium text-[#4C6A73]">Docs →</span>
-                    </button>
-                  ))}
+                  {servicesOpen && (
+                    <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[#A2B5A0]/60 bg-white p-2 shadow-xl">
+                      <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5A4A3A]">
+                        Click to view required documents
+                      </p>
+                      {services.map((svc) => (
+                        <button
+                          key={svc.slug}
+                          type="button"
+                          onClick={() => {
+                            setSelectedService(svc);
+                            setServicesOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] transition hover:bg-[#DCC8A3]/35"
+                        >
+                          <span>{svc.name}</span>
+                          <span className="text-[11px] font-medium text-[#4C6A73]">Docs →</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
 
             <div className="relative">
               <button
@@ -497,26 +754,31 @@ export default function App() {
               </button>
 
               {helpingOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[#A2B5A0]/50 bg-white p-2 shadow-lg">
+                <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[#A2B5A0]/60 bg-white p-2 shadow-xl">
+                  <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5A4A3A]">
+                    Freshers Jobs &amp; Opportunities
+                  </p>
                   <button
                     type="button"
                     onClick={() => {
-                      setHelpingTopic('notes');
+                      setCommunityModal('boys');
                       setHelpingOpen(false);
                     }}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] hover:bg-[#DCC8A3]/35"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] hover:bg-[#DCC8A3]/35"
                   >
-                    Free Notes
+                    <span>Boys Community</span>
+                    <span className="text-[11px] font-medium text-[#4C6A73]">Join →</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setHelpingTopic('papers');
+                      setCommunityModal('girls');
                       setHelpingOpen(false);
                     }}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] hover:bg-[#DCC8A3]/35"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#1F3D2E] hover:bg-[#DCC8A3]/35"
                   >
-                    Previous Years&apos; Exam Papers
+                    <span>Girls Community</span>
+                    <span className="text-[11px] font-medium text-[#4C6A73]">Join →</span>
                   </button>
                 </div>
               )}
@@ -526,7 +788,11 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setView('student')}
+                  onClick={() => {
+                    setServicesOpen(false);
+                    setHelpingOpen(false);
+                    setView('student');
+                  }}
                   className="rounded-lg bg-[#1F3D2E] px-3 py-1.5 text-sm font-medium text-[#F8F7F4] hover:bg-[#6B7F4E]"
                 >
                   {student.fullName.split(' ')[0]} Dashboard
@@ -543,7 +809,11 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setView('college')}
+                  onClick={() => {
+                    setServicesOpen(false);
+                    setHelpingOpen(false);
+                    setView('college');
+                  }}
                   className="rounded-lg bg-[#4C6A73] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
                 >
                   College Portal
@@ -571,19 +841,19 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {backendOnline === false && (
-  <div className="mb-5 rounded-xl border border-[#DCC8A3] bg-[#DCC8A3]/30 px-4 py-2.5 text-sm text-[#5A4A3A]">
-    Waking up B-17 server — free cloud server may take ~50 seconds on first load. Please refresh in a moment if login doesn&apos;t respond.
-  </div>
-)}
-
+          <div className="mb-5 rounded-xl border border-[#DCC8A3] bg-[#DCC8A3]/30 px-4 py-2.5 text-sm text-[#5A4A3A]">
+            Waking up B-17 server — free cloud server may take ~50 seconds on first load. Please refresh in a moment if login doesn&apos;t respond.
+          </div>
+        )}
 
         {view === 'admin' && <AdminPanel onClose={() => setView('home')} />}
+
         {view === 'home' && (
           <div className="space-y-12">
             <section className="relative overflow-hidden rounded-3xl border border-[#A2B5A0]/40 bg-white px-6 py-14 shadow-sm sm:px-12 sm:py-20">
               <div
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute inset-0 flex items-center justify-center text-[180px] font-black leading-none tracking-tighter text-[#A2B5A0]/20 sm:text-[260px]"
+                className="pointer-events-none absolute inset-0 flex select-none items-center justify-center text-[180px] font-black leading-none tracking-tighter text-[#A2B5A0]/20 sm:text-[260px]"
               >
                 17
               </div>
@@ -661,7 +931,7 @@ export default function App() {
               <div className="mb-4">
                 <h2 className="text-xl font-bold text-[#1F3D2E]">Our Services</h2>
                 <p className="text-sm text-[#5A4A3A]">
-                  Kisi bhi service par click karein aur Required Documents dekhein — login zaroori nahi.
+                  Kisi bhi service par click karein — Required Documents dekhein, khud apply karein ya B-17 team se karwayein.
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -686,25 +956,19 @@ export default function App() {
               </div>
             </section>
 
-            <section className="rounded-3xl border border-[#A2B5A0]/40 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-center text-lg font-bold text-[#1F3D2E]">
-                Our Trusted Partners
-              </h2>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {TRUSTED_PARTNERS.map((partner) => (
-                  <div
-                    key={partner.short}
-                    className="flex items-center gap-3 rounded-2xl border border-[#A2B5A0]/35 bg-[#F8F7F4] p-4"
-                  >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCC8A3] text-sm font-extrabold text-[#1F3D2E]">
-                      {partner.short}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#1F3D2E]">{partner.name}</p>
-                      <p className="text-xs text-[#5A4A3A]">{partner.sub}</p>
-                    </div>
-                  </div>
-                ))}
+            <section className="overflow-hidden rounded-3xl border border-[#A2B5A0]/40 bg-white p-6 shadow-sm sm:p-8">
+              <div className="text-center">
+                <h2 className="text-lg font-bold text-[#1F3D2E]">Our Trusted Partners</h2>
+                <p className="mt-1 text-xs text-[#5A4A3A]">
+                  Hover to pause · Click any partner to view location
+                </p>
+              </div>
+              <div className="b17-marquee-wrapper mt-5 overflow-hidden">
+                <div className="b17-marquee-track">
+                  {[...TRUSTED_PARTNERS, ...TRUSTED_PARTNERS].map((partner, idx) => (
+                    <PartnerCard key={`${partner.slug}-${idx}`} partner={partner} />
+                  ))}
+                </div>
               </div>
             </section>
 
@@ -718,7 +982,7 @@ export default function App() {
               <p className="mt-4 text-lg font-semibold text-[#DCC8A3]">
                 &ldquo;Your Trust, Our Dedication&rdquo;
               </p>
-                            <button
+              <button
                 type="button"
                 onClick={() => setView('admin')}
                 className="mt-5 rounded-lg border border-[#DCC8A3]/50 px-3 py-1.5 text-xs font-semibold text-[#DCC8A3] hover:bg-[#DCC8A3]/15"
@@ -734,9 +998,7 @@ export default function App() {
             <h2 className="text-2xl font-bold text-[#1F3D2E]">
               {authMode === 'login' ? 'Sign In to B-17' : 'Create B-17 Account'}
             </h2>
-            <p className="mt-1 text-sm text-[#5A4A3A]">
-              Choose your account type to continue.
-            </p>
+            <p className="mt-1 text-sm text-[#5A4A3A]">Choose your account type to continue.</p>
 
             <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-[#F8F7F4] p-1">
               <button
@@ -883,7 +1145,7 @@ export default function App() {
                 </>
               )}
 
-                            <div className="space-y-2">
+              <div className="space-y-2">
                 <div className="flex gap-2">
                   <input
                     required
@@ -916,9 +1178,7 @@ export default function App() {
                 )}
 
                 {authMode === 'register' && emailVerified && (
-                  <p className="text-xs font-semibold text-[#1F3D2E]">
-                    ✓ Email verified
-                  </p>
+                  <p className="text-xs font-semibold text-[#1F3D2E]">✓ Email verified</p>
                 )}
 
                 {authMode === 'register' && otpSent && !emailVerified && (
@@ -969,7 +1229,7 @@ export default function App() {
                   : authMode === 'login'
                     ? 'Login'
                     : 'Create Account'}
-              </button>        
+              </button>
 
               {authMode === 'login' && (
                 <button
@@ -1022,37 +1282,39 @@ export default function App() {
                 <h3 className="text-lg font-bold text-[#1F3D2E]">Apply for New Form</h3>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5A4A3A]">
-                    Select Service
+                  <label className="mb-2 block text-xs font-semibold text-[#5A4A3A]">
+                    Select Service(s) — ek se zyada select kar sakte hain
                   </label>
-                  <select
-                    value={appSlug}
-                    onChange={(e) => {
-                      const slug = e.target.value;
-                      setAppSlug(slug);
-                      const found = services.find((s) => s.slug === slug);
-                      if (found) setAppFormName(found.name);
-                      setCheckedDocs({});
-                    }}
-                    className="w-full rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3 py-2 text-sm outline-none focus:border-[#1F3D2E]"
-                  >
-                    {services.map((svc) => (
-                      <option key={svc.slug} value={svc.slug}>
-                        {svc.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap gap-2">
+                    {services.map((svc) => {
+                      const active = selectedSlugs.includes(svc.slug);
+                      return (
+                        <button
+                          key={svc.slug}
+                          type="button"
+                          onClick={() => toggleServiceSlug(svc.slug)}
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                            active
+                              ? 'border-[#1F3D2E] bg-[#1F3D2E] text-white'
+                              : 'border-[#A2B5A0] bg-[#F8F7F4] text-[#1F3D2E] hover:border-[#1F3D2E]'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}
+                          {svc.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#5A4A3A]">
-                    Form Name / Course
+                    Course / Extra Form Label (Optional)
                   </label>
                   <input
-                    required
                     value={appFormName}
                     onChange={(e) => setAppFormName(e.target.value)}
-                    placeholder="e.g. Admission Form (BCA)"
+                    placeholder="e.g. BCA 2nd Year"
                     className="w-full rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3 py-2 text-sm outline-none focus:border-[#1F3D2E]"
                   />
                 </div>
@@ -1106,7 +1368,9 @@ export default function App() {
                   disabled={loading}
                   className="w-full rounded-xl bg-[#1F3D2E] py-2.5 text-sm font-semibold text-white transition hover:bg-[#6B7F4E] disabled:opacity-60"
                 >
-                  {loading ? 'Submitting...' : 'Submit Form Request'}
+                  {loading
+                    ? 'Submitting...'
+                    : `Submit ${selectedSlugs.length} Form Request${selectedSlugs.length > 1 ? 's' : ''}`}
                 </button>
               </form>
 
@@ -1118,25 +1382,45 @@ export default function App() {
                   </p>
                 ) : (
                   <div className="mt-4 space-y-3">
-                    {apps.map((app) => (
-                      <div
-                        key={app.id}
-                        className="rounded-2xl border border-[#A2B5A0]/40 bg-[#F8F7F4] p-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="font-bold text-[#1F3D2E]">{app.formName}</h4>
-                          <span className="rounded-full bg-[#DCC8A3]/60 px-2.5 py-0.5 text-xs font-semibold text-[#1F3D2E]">
-                            {app.status}
-                          </span>
+                    {apps.map((app) => {
+                      const portal = OFFICIAL_PORTALS[app.serviceSlug];
+                      const isBank = app.serviceSlug === 'bank-account';
+                      return (
+                        <div
+                          key={app.id}
+                          className="rounded-2xl border border-[#A2B5A0]/40 bg-[#F8F7F4] p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="font-bold text-[#1F3D2E]">{app.formName}</h4>
+                            <span className="rounded-full bg-[#DCC8A3]/60 px-2.5 py-0.5 text-xs font-semibold text-[#1F3D2E]">
+                              {app.status}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-semibold text-[#4C6A73]">
+                            Tracking Code: {app.trackingCode}
+                          </p>
+                          {app.notes && (
+                            <p className="mt-1.5 text-xs text-[#5A4A3A]">{app.notes}</p>
+                          )}
+                          {isBank ? (
+                            <p className="mt-2 rounded-lg bg-[#DCC8A3]/35 px-2.5 py-1.5 text-[11px] font-medium text-[#1F3D2E]">
+                              Aapke registered mobile number par Bank Account No. ka SMS/message aa jayega.
+                            </p>
+                          ) : (
+                            portal && (
+                              <a
+                                href={portal.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4C6A73] hover:underline"
+                              >
+                                Check status on {portal.label} ↗
+                              </a>
+                            )
+                          )}
                         </div>
-                        <p className="mt-1 text-xs font-semibold text-[#4C6A73]">
-                          Tracking Code: {app.trackingCode}
-                        </p>
-                        {app.notes && (
-                          <p className="mt-1.5 text-xs text-[#5A4A3A]">{app.notes}</p>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1190,6 +1474,9 @@ export default function App() {
                 className="space-y-3.5 rounded-3xl border border-[#A2B5A0]/45 bg-white p-6 shadow-sm lg:col-span-2"
               >
                 <h3 className="text-lg font-bold text-[#1F3D2E]">+ Add Another Batch</h3>
+                <p className="text-xs text-[#5A4A3A]">
+                  Bulk requests ke offline docs B-17 team ko diye jaate hain — individual students ko koi SMS/email nahi jata.
+                </p>
 
                 <select
                   value={serviceType}
@@ -1359,12 +1646,28 @@ export default function App() {
               ))}
             </ul>
 
-            <div className="mt-6 flex gap-2">
+            {OFFICIAL_PORTALS[selectedService.slug] && (
+              <p className="mt-4 rounded-xl bg-[#DCC8A3]/30 px-3 py-2 text-xs text-[#5A4A3A]">
+                {OFFICIAL_PORTALS[selectedService.slug].helper}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {OFFICIAL_PORTALS[selectedService.slug] && (
+                <a
+                  href={OFFICIAL_PORTALS[selectedService.slug].url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 rounded-xl border border-[#4C6A73] py-2.5 text-center text-sm font-semibold text-[#4C6A73] transition hover:bg-[#4C6A73] hover:text-white"
+                >
+                  Apply Yourself ↗
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => {
-                  setAppSlug(selectedService.slug);
-                  setAppFormName(selectedService.name);
+                  setSelectedSlugs([selectedService.slug]);
+                  setAppFormName('');
                   setSelectedService(null);
                   if (student) {
                     setView('student');
@@ -1372,13 +1675,59 @@ export default function App() {
                     openAuthFor('student', 'register');
                   }
                 }}
-                className="flex-1 rounded-xl bg-[#1F3D2E] py-2.5 text-sm font-semibold text-white hover:bg-[#6B7F4E]"
+                className="flex-1 rounded-xl bg-[#1F3D2E] py-2.5 text-sm font-semibold text-white transition hover:bg-[#6B7F4E]"
               >
-                Apply Now
+                Apply via B-17
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {communityModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F3D2E]/40 p-4"
+          onClick={() => setCommunityModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7F4E]">
+              Helping Hand · {WHATSAPP_COMMUNITIES[communityModal].subtitle}
+            </p>
+            <h3 className="mt-1 text-xl font-bold text-[#1F3D2E]">
+              {WHATSAPP_COMMUNITIES[communityModal].title}
+            </h3>
+            <p className="mt-2 text-sm text-[#5A4A3A]">
+              {WHATSAPP_COMMUNITIES[communityModal].desc}
+            </p>
+
+            <div className="mt-5 flex justify-center">
+              <CommunityQrImage
+                src={WHATSAPP_COMMUNITIES[communityModal].qrPath}
+                alt={WHATSAPP_COMMUNITIES[communityModal].title}
+              />
+            </div>
+
+            <div className="mt-5 flex gap-2">
+              {WHATSAPP_COMMUNITIES[communityModal].url ? (
+                <a
+                  href={WHATSAPP_COMMUNITIES[communityModal].url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 rounded-xl bg-[#1F3D2E] py-2.5 text-sm font-semibold text-white hover:bg-[#6B7F4E]"
+                >
+                  Open WhatsApp ↗
+                </a>
+              ) : (
+                <span className="flex-1 rounded-xl bg-[#DCC8A3]/45 py-2.5 text-sm font-semibold text-[#5A4A3A]">
+                  Link Coming Soon
+                </span>
+              )}
               <button
                 type="button"
-                onClick={() => setSelectedService(null)}
+                onClick={() => setCommunityModal(null)}
                 className="rounded-xl border border-[#A2B5A0] px-4 py-2.5 text-sm font-medium text-[#5A4A3A]"
               >
                 Close
@@ -1388,37 +1737,9 @@ export default function App() {
         </div>
       )}
 
-      {helpingTopic && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F3D2E]/40 p-4"
-          onClick={() => setHelpingTopic(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-xl font-bold text-[#1F3D2E]">
-              {helpingTopic === 'notes' ? 'Helping Hand · Free Notes' : "Helping Hand · Previous Years' Papers"}
-            </h3>
-            <p className="mt-2 text-sm text-[#5A4A3A]">
-              {helpingTopic === 'notes'
-                ? 'BCA aur Inter/University students ke liye free semester notes jald yahan upload kiye jayenge.'
-                : 'Maa Shakumbhari University aur board classes ke previous years question papers jald yahan available honge.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setHelpingTopic(null)}
-              className="mt-5 w-full rounded-xl bg-[#1F3D2E] py-2.5 text-sm font-semibold text-white hover:bg-[#6B7F4E]"
-            >
-              Got it
-            </button>
-          </div>
-        </div>
-      )}
-            {forgotOpen && (
+      {forgotOpen && (
         <ForgotPasswordModal defaultRole={role} onClose={() => setForgotOpen(false)} />
       )}
-
     </div>
   );
 }
