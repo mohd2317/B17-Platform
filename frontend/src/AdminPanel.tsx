@@ -35,8 +35,43 @@ interface AdminPanelProps {
 
 const STATUS_OPTIONS = ['SUBMITTED', 'IN_REVIEW', 'ACTION_REQUIRED', 'COMPLETED'];
 
+const REQUIRED_DOCS_MAP: Record<string, string> = {
+  admission:
+    'Aadhaar Card, 10th & 12th Marksheet, Passport Photo, Signature, TC/Migration, Mobile & Email',
+  exam: 'Registration/Roll No., Previous Marksheet, Aadhaar Card, Passport Photo, Signature',
+  scholarship:
+    'Income Certificate, Caste Certificate, Domicile Certificate, Bank Passbook, Fee Receipt, Last Year Marksheet, Aadhaar Card',
+  'bank-account': 'Aadhaar Card, PAN Card (if available), Passport Photo, Mobile Number',
+  'income-cert': 'Aadhaar Card, Ration Card / Family ID, Passport Photo, Self-Declaration Form',
+  'caste-cert':
+    'Aadhaar Card, Father/Family Caste Proof, Ration Card / Family ID, Passport Photo',
+  'domicile-cert':
+    'Aadhaar Card, Electricity Bill / Ration Card, School TC / Marksheet, Passport Photo',
+};
+
+function getStatusPortalUrl(serviceSlug: string): { label: string; url: string } | null {
+  if (
+    serviceSlug === 'income-cert' ||
+    serviceSlug === 'caste-cert' ||
+    serviceSlug === 'domicile-cert'
+  ) {
+    return { label: 'e-District UP', url: 'https://edistrict.up.gov.in' };
+  }
+  if (serviceSlug === 'scholarship') {
+    return { label: 'UP Scholarship', url: 'https://scholarship.up.gov.in' };
+  }
+  return null;
+}
+
+function normalizeWhatsAppPhone(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
 export default function AdminPanel({ onClose }: AdminPanelProps) {
   const [adminKey, setAdminKey] = useState('');
+  const [memberName, setMemberName] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -50,9 +85,9 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
   });
   const [applications, setApplications] = useState<AdminAppRow[]>([]);
   const [batches, setBatches] = useState<AdminBatchRow[]>([]);
-  const [edits, setEdits] = useState<Record<number, { status: string; registrationNumber: string }>>(
-    {}
-  );
+  const [edits, setEdits] = useState<
+    Record<number, { status: string; registrationNumber: string }>
+  >({});
 
   const loadData = async (key: string) => {
     setLoading(true);
@@ -103,6 +138,90 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     }
   };
 
+  const handleWhatsAppAccept = async (app: AdminAppRow) => {
+    const phone = normalizeWhatsAppPhone(app.studentMobile);
+    if (!phone) {
+      setError('Is student ka mobile number available nahi hai.');
+      return;
+    }
+
+    const docs =
+      REQUIRED_DOCS_MAP[app.serviceSlug] ??
+      'Aadhaar Card, Passport Photo, aur Active Mobile Number';
+    const sender = memberName.trim() || 'Team B-17';
+
+    const message = [
+      `Hi ${app.studentName},`,
+      `Main B-17 Team se *${sender}* bol raha hoon.`,
+      `Aapka *${app.formName}* request (Tracking ID: *${app.trackingCode}*) accept ho gaya hai.`,
+      ``,
+      `Kripya ye required documents is WhatsApp number par bhej dein:`,
+      `${docs}`,
+      ``,
+      `— B-17 Platform (Your Trust, Our Dedication)`,
+    ].join('\n');
+
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+
+    if (app.status === 'SUBMITTED') {
+      try {
+        await api.adminUpdateStatus(adminKey.trim(), app.id, {
+          status: 'IN_REVIEW',
+          registrationNumber: edits[app.id]?.registrationNumber ?? app.registrationNumber ?? '',
+        });
+        setNotice(`Accepted by ${sender} — WhatsApp opened & status set to IN_REVIEW.`);
+        await loadData(adminKey);
+      } catch {
+        // Keep WhatsApp flow uninterrupted even if status save fails
+      }
+    }
+  };
+
+  const handleWhatsAppStatus = (app: AdminAppRow) => {
+    const phone = normalizeWhatsAppPhone(app.studentMobile);
+    if (!phone) {
+      setError('Is student ka mobile number available nahi hai.');
+      return;
+    }
+
+    const draft = edits[app.id] ?? {
+      status: app.status,
+      registrationNumber: app.registrationNumber,
+    };
+    const sender = memberName.trim() || 'Team B-17';
+    const portal = getStatusPortalUrl(app.serviceSlug);
+    const isBank = app.serviceSlug === 'bank-account';
+
+    const lines = [
+      `Hi ${app.studentName},`,
+      `B-17 Update by *${sender}* for *${app.formName}* (${app.trackingCode}):`,
+      `• Status: *${draft.status}*`,
+    ];
+
+    if (draft.registrationNumber) {
+      lines.push(`• Ref / Registration No.: *${draft.registrationNumber}*`);
+    }
+    if (isBank) {
+      lines.push(
+        ``,
+        `Aapke registered mobile number par Bank Account No. ka SMS/message aa jayega.`
+      );
+    } else if (portal) {
+      lines.push(``, `Status check link (${portal.label}): ${portal.url}`);
+    }
+    lines.push(``, `— B-17 Platform`);
+
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
   const handleDownloadBackup = async () => {
     setError('');
     try {
@@ -118,7 +237,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7F4E]">
-            B-17 Team Desk
+            B-17 Team Desk{unlocked && memberName.trim() ? ` · ${memberName.trim()}` : ''}
           </p>
           <h2 className="text-2xl font-bold text-[#1F3D2E]">Admin Panel</h2>
         </div>
@@ -163,21 +282,29 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
       )}
 
       {!unlocked ? (
-        <form onSubmit={handleUnlock} className="flex max-w-md flex-col gap-3 sm:flex-row">
+        <form onSubmit={handleUnlock} className="grid max-w-2xl gap-3 sm:grid-cols-3">
+          <input
+            required
+            type="text"
+            value={memberName}
+            onChange={(e) => setMemberName(e.target.value)}
+            placeholder="Your Name (e.g. Mohd Bilal)"
+            className="rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E]"
+          />
           <input
             required
             type="password"
             value={adminKey}
             onChange={(e) => setAdminKey(e.target.value)}
-            placeholder="Enter Admin Key (EXPORT_SECRET)"
-            className="flex-1 rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E]"
+            placeholder="Enter Admin Key"
+            className="rounded-xl border border-[#A2B5A0] bg-[#F8F7F4] px-3.5 py-2.5 text-sm outline-none focus:border-[#1F3D2E]"
           />
           <button
             type="submit"
             disabled={loading}
             className="rounded-xl bg-[#1F3D2E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6B7F4E] disabled:opacity-60"
           >
-            {loading ? 'Checking...' : 'Unlock'}
+            {loading ? 'Checking...' : 'Unlock Desk'}
           </button>
         </form>
       ) : (
@@ -204,15 +331,15 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           <div>
             <h3 className="mb-3 text-lg font-bold text-[#1F3D2E]">Student Applications</h3>
             <div className="overflow-x-auto rounded-2xl border border-[#A2B5A0]/40">
-              <table className="w-full min-w-[780px] text-left text-xs">
+              <table className="w-full min-w-[900px] text-left text-xs">
                 <thead className="bg-[#F8F7F4] text-[#5A4A3A]">
                   <tr>
                     <th className="p-3">Tracking ID</th>
                     <th className="p-3">Student</th>
                     <th className="p-3">Form</th>
                     <th className="p-3">Status</th>
-                    <th className="p-3">Reg. No.</th>
-                    <th className="p-3">Action</th>
+                    <th className="p-3">Ref / Reg. No.</th>
+                    <th className="p-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -260,18 +387,34 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                                 [app.id]: { ...draft, registrationNumber: e.target.value },
                               }))
                             }
-                            placeholder="Reg No."
+                            placeholder="Ref / Reg No."
                             className="w-28 rounded-lg border border-[#A2B5A0] px-2 py-1 text-xs"
                           />
                         </td>
                         <td className="p-3">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRow(app.id)}
-                            className="rounded-lg bg-[#6B7F4E] px-3 py-1 font-semibold text-white hover:bg-[#1F3D2E]"
-                          >
-                            Save
-                          </button>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleWhatsAppAccept(app)}
+                              className="rounded-lg bg-[#1F3D2E] px-2.5 py-1 font-semibold text-white hover:bg-[#6B7F4E]"
+                            >
+                              Accept &amp; WA
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveRow(app.id)}
+                              className="rounded-lg bg-[#6B7F4E] px-2.5 py-1 font-semibold text-white hover:bg-[#1F3D2E]"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleWhatsAppStatus(app)}
+                              className="rounded-lg border border-[#4C6A73] px-2.5 py-1 font-semibold text-[#4C6A73] hover:bg-[#4C6A73] hover:text-white"
+                            >
+                              Send Ref
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
