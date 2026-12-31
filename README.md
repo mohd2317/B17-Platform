@@ -6,12 +6,15 @@
 
 Built by **Boys 17** · Assisted academic form filing & Helping Hand platform for students, schools, and colleges.
 
-[[https://img.shields.io/badge/Live%20App-Vercel-1F3D2E?style=for-the-badge&logo=vercel&logoColor=white]](https://b17-platform-xi.vercel.app)
-[[https://img.shields.io/badge/API-Render%20Docker-4C6A73?style=for-the-badge&logo=render&logoColor=white]](https://b17-backend.onrender.com/api/health)
-[[https://img.shields.io/badge/Java-21-6B7F4E?style=for-the-badge&logo=openjdk&logoColor=white]](https://openjdk.org/)
-[[https://img.shields.io/badge/Spring%20Boot-3.4.5-6B7F4E?style=for-the-badge&logo=springboot&logoColor=white]](https://spring.io/projects/spring-boot)
-[[https://img.shields.io/badge/React-TypeScript%20+%20Vite-1F3D2E?style=for-the-badge&logo=react&logoColor=white]](https://react.dev/)
-[[https://img.shields.io/badge/PostgreSQL-Neon-4C6A73?style=for-the-badge&logo=postgresql&logoColor=white]](https://neon.tech/)
+<p align="center">
+  <a href="https://b17-platform-xi.vercel.app"><img src="https://img.shields.io/badge/Live%20App-Vercel-1F3D2E?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" /></a>
+  <a href="https://b17-backend.onrender.com/api/health"><img src="https://img.shields.io/badge/API-Render%20Docker-4C6A73?style=for-the-badge&logo=render&logoColor=white" alt="Backend API" /></a>
+  <a href="https://openjdk.org/"><img src="https://img.shields.io/badge/Java-21-6B7F4E?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" /></a>
+  <a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-3.4.5-6B7F4E?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-TypeScript%20+%20Vite-1F3D2E?style=for-the-badge&logo=react&logoColor=white" alt="React" /></a>
+  <a href="https://neon.tech/"><img src="https://img.shields.io/badge/PostgreSQL-Neon-4C6A73?style=for-the-badge&logo=postgresql&logoColor=white" alt="Neon PostgreSQL" /></a>
+</p>
+
 
 </div>
 
