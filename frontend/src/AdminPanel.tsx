@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { api } from './api';
 
 type AdminAppRow = {
@@ -74,6 +74,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
   const [memberName, setMemberName] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingBatchId, setUploadingBatchId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -176,7 +177,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
         setNotice(`Accepted by ${sender} — WhatsApp opened & status set to IN_REVIEW.`);
         await loadData(adminKey);
       } catch {
-        // Keep WhatsApp flow uninterrupted even if status save fails
+        // Keep WhatsApp flow uninterrupted
       }
     }
   };
@@ -220,6 +221,27 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
       '_blank',
       'noopener,noreferrer'
     );
+  };
+
+  const handleBatchExcelUpload = async (
+    batchId: number,
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setUploadingBatchId(batchId);
+    setError('');
+    setNotice('');
+    try {
+      const res = await api.uploadBatchExcel(adminKey.trim(), batchId, file);
+      setNotice(res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Excel upload failed.');
+    } finally {
+      setUploadingBatchId(null);
+    }
   };
 
   const handleDownloadBackup = async () => {
@@ -432,9 +454,14 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           </div>
 
           <div>
-            <h3 className="mb-3 text-lg font-bold text-[#1F3D2E]">College Bulk Batches</h3>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg font-bold text-[#1F3D2E]">College Bulk Batches</h3>
+              <p className="text-[11px] text-[#5A4A3A]">
+                Excel columns: <strong>Department</strong> | Student Name | Father Name | Reference No | Status
+              </p>
+            </div>
             <div className="overflow-x-auto rounded-2xl border border-[#A2B5A0]/40">
-              <table className="w-full min-w-[700px] text-left text-xs">
+              <table className="w-full min-w-[820px] text-left text-xs">
                 <thead className="bg-[#F8F7F4] text-[#5A4A3A]">
                   <tr>
                     <th className="p-3">Institution</th>
@@ -443,6 +470,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                     <th className="p-3">Course</th>
                     <th className="p-3">Students</th>
                     <th className="p-3">Contact</th>
+                    <th className="p-3">Upload Excel</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -459,11 +487,23 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                       <td className="p-3">{b.courseName}</td>
                       <td className="p-3 font-bold text-[#4C6A73]">{b.studentCount}</td>
                       <td className="p-3">{b.collegeMobile || b.collegeEmail}</td>
+                      <td className="p-3">
+                        <label className="inline-flex cursor-pointer items-center rounded-lg bg-[#4C6A73] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:opacity-90">
+                          {uploadingBatchId === b.id ? 'Uploading...' : 'Upload .xlsx'}
+                          <input
+                            type="file"
+                            accept=".xlsx"
+                            className="hidden"
+                            disabled={uploadingBatchId === b.id}
+                            onChange={(e) => handleBatchExcelUpload(b.id, e)}
+                          />
+                        </label>
+                      </td>
                     </tr>
                   ))}
                   {batches.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="p-4 text-center text-[#5A4A3A]">
+                      <td colSpan={7} className="p-4 text-center text-[#5A4A3A]">
                         No college batches yet.
                       </td>
                     </tr>

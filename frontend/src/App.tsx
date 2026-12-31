@@ -10,6 +10,8 @@ import {
 } from './api';
 import TurnstileWidget from './TurnstileWidget';
 import ForgotPasswordModal from './ForgotPasswordModal';
+import CollegeRecordsSection from './CollegeRecordsSection';
+
 
 type View = 'home' | 'auth' | 'student' | 'college' | 'admin';
 type Role = 'student' | 'college';
@@ -1601,6 +1603,8 @@ export default function App() {
                 )}
               </div>
             </div>
+            <CollegeRecordsSection collegeId={college.id} institutionName={college.institutionName} />
+
           </div>
         )}
       </main>

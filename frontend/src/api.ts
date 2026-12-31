@@ -49,6 +49,18 @@ export interface CollegeBatch {
   createdAt?: string;
 }
 
+export interface CollegeBatchRecord {
+  id: number;
+  batchId: number;
+  collegeId: number;
+  department: string;
+  studentName: string;
+  fatherName: string;
+  referenceNo: string;
+  status: string;
+  createdAt?: string;
+}
+
 export interface College {
   id: number;
   institutionName: string;
@@ -235,7 +247,47 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-      resetPassword: (payload: {
+  getCollegeRecords: (collegeId: number) =>
+    request<CollegeBatchRecord[]>(`/colleges/${collegeId}/records`),
+
+  downloadCollegeRecordsExcel: async (collegeId: number, institutionName: string) => {
+    const token = tokenStore.get();
+    const res = await fetch(`${API_BASE}/colleges/${collegeId}/records/excel`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('Could not download department Excel sheet.');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const slug = (institutionName || 'college').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    a.download = `b17-${slug}-records-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  uploadBatchExcel: async (adminKey: string, batchId: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/admin/batches/${batchId}/upload-excel`, {
+      method: 'POST',
+      headers: { 'X-Admin-Key': adminKey },
+      body: formData,
+    });
+    if (!res.ok) {
+      let message = `Upload failed (${res.status})`;
+      try {
+        const parsed = (await res.json()) as { error?: string; message?: string };
+        message = parsed.error || parsed.message || message;
+      } catch {
+        // ignore
+      }
+      throw new Error(message);
+    }
+    return res.json() as Promise<{ saved: number; message: string }>;
+  },
+
+  resetPassword: (payload: {
     role: 'student' | 'college';
     email: string;
     otp: string;
@@ -306,5 +358,4 @@ export const api = {
     a.click();
     URL.revokeObjectURL(url);
   },
-
 };
