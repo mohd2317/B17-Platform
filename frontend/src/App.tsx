@@ -85,15 +85,15 @@ const WHATSAPP_COMMUNITIES: Record<
 > = {
   boys: {
     title: 'Boys · Freshers Jobs & Opportunities',
-    subtitle: 'WhatsApp Channel / Group',
-    url: '', // e.g. 'https://whatsapp.com/channel/...'
+    subtitle: 'WhatsApp Channel',
+    url: 'https://whatsapp.com/channel/0029VbEV94jB4hdSJ04LpG1O', 
     qrPath: '/community/boys-qr.png',
     desc: 'Freshers job vacancies, internships, walk-in drives, aur career updates sirf Boys community ke liye.',
   },
   girls: {
     title: 'Girls · Freshers Jobs & Opportunities',
-    subtitle: 'WhatsApp Channel / Group',
-    url: '', // e.g. 'https://whatsapp.com/channel/...'
+    subtitle: 'WhatsApp Channel',
+    url: 'https://whatsapp.com/channel/0029VbES8DM7oQhVzjh1ju0A', 
     qrPath: '/community/girls-qr.png',
     desc: 'Freshers job vacancies, internships, scholarships, aur career updates sirf Girls community ke liye.',
   },
